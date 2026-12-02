@@ -14,6 +14,15 @@ import { OutgoingDocumentForm } from './pages/outgoing-document-form/outgoing-do
 import { InternalDocuments } from './pages/internal-documents/internal-documents';
 import { InternalDocumentForm } from './pages/internal-document-form/internal-document-form';
 import { TaskGroups } from './pages/task-groups/task-groups';
+import { Roles } from './pages/roles/roles';
+import { roleGuard } from './guards/role.guard';
+import { DocumentTypes } from './pages/document-types/document-types';
+import { Organs } from './pages/organs/organs';
+import { Users } from './pages/users/users';
+import { Departments } from './pages/departments/departments';
+
+const CLERK_ROLES = ['ADMIN', 'CLERK'];
+const ADMIN_ONLY = ['ADMIN'];
 
 const todo = (path: string, title: string, group: string) => ({
     path,
@@ -29,16 +38,16 @@ export const routes: Routes = [
         component: MainLayout,
         children: [
             { path: 'home', component: Home },
-            { path: 'documents/incoming/:id/dispatch', component: IncomingDocumentDispatch },
+            { path: 'documents/incoming/:id/dispatch', component: IncomingDocumentDispatch, canActivate: [roleGuard], data: { roles: CLERK_ROLES } },
             // Quản lý văn bản
-            { path: 'documents/incoming/new', component: IncomingDocumentForm },
+            { path: 'documents/incoming/new', component: IncomingDocumentForm, canActivate: [roleGuard], data: { roles: CLERK_ROLES } },
             { path: 'documents/incoming', component: IncomingDocuments },
             { path: 'documents/outgoing', component: OutgoingDocuments },
             { path: 'documents/outgoing/new', component: OutgoingDocumentForm },
             { path: 'documents/outgoing/:id/edit', component: OutgoingDocumentForm },
             { path: 'documents/internal', component: InternalDocuments },
-            { path: 'documents/internal/new', component: InternalDocumentForm },
-            { path: 'documents/internal/:id/edit', component: InternalDocumentForm },
+            { path: 'documents/internal/new', component: InternalDocumentForm, canActivate: [roleGuard], data: { roles: CLERK_ROLES } },
+            { path: 'documents/internal/:id/edit', component: InternalDocumentForm, canActivate: [roleGuard], data: { roles: CLERK_ROLES } },
             todo('case-files', 'Hồ sơ lưu trữ', 'Quản lý văn bản'),
 
 
@@ -52,14 +61,14 @@ export const routes: Routes = [
             { path: 'task-groups', component: TaskGroups },
 
             // Danh mục
-            { path: 'document-books', component: DocumentBooks },
-            todo('document-types', 'Loại văn bản', 'Danh mục'),
-            todo('organs', 'Cơ quan, tổ chức', 'Danh mục'),
+            { path: 'document-books', component: DocumentBooks, canActivate: [roleGuard], data: { roles: CLERK_ROLES } },
+            { path: 'document-types', component: DocumentTypes, canActivate: [roleGuard], data: { roles: CLERK_ROLES } },
+            { path: 'organs', component: Organs, canActivate: [roleGuard], data: { roles: CLERK_ROLES } },
 
             // Quản trị hệ thống
-            todo('admin/users', 'Người dùng', 'Quản trị hệ thống'),
-            todo('admin/departments', 'Phòng ban', 'Quản trị hệ thống'),
-            todo('admin/roles', 'Phân quyền', 'Quản trị hệ thống'),
+            { path: 'admin/users', component: Users, canActivate: [roleGuard], data: { roles: ADMIN_ONLY } },
+            { path: 'admin/departments', component: Departments, canActivate: [roleGuard], data: { roles: ADMIN_ONLY } },
+            { path: 'admin/roles', component: Roles, canActivate: [roleGuard], data: { roles: ADMIN_ONLY } },
             todo('admin/activity-logs', 'Nhật ký hoạt động', 'Quản trị hệ thống'),
         ],
     },

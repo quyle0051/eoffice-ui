@@ -1,0 +1,134 @@
+<div class="page-header">
+  <h2>Cơ quan, tổ chức</h2>
+  <div class="breadcrumb">
+    <a routerLink="/home">Tổng quan</a>
+    <span>/</span>
+    <span>Danh mục</span>
+    <span>/</span>
+    <span class="current">Cơ quan, tổ chức</span>
+  </div>
+</div>
+
+<div class="toolbar">
+  <div class="toolbar-left">
+    <input
+      type="text"
+      class="search-input"
+      placeholder="Tìm theo mã định danh, tên, địa chỉ, email, số điện thoại..."
+      [ngModel]="keyword()"
+      (ngModelChange)="keyword.set($event)"
+    />
+  </div>
+
+  <button type="button" class="btn-primary" (click)="openCreateModal()">+ Thêm cơ quan, tổ chức</button>
+</div>
+
+@if (pageError()) {
+  <div class="alert-error">{{ pageError() }}</div>
+}
+
+<div class="card">
+  @if (loading()) {
+    <div class="empty-state">Đang tải dữ liệu...</div>
+  } @else if (filtered().length === 0) {
+    <div class="empty-state">
+      <p class="empty-title">Chưa có cơ quan, tổ chức nào</p>
+      <p class="empty-hint">Nhấn "+ Thêm cơ quan, tổ chức" để khai báo nơi nhận văn bản đi.</p>
+    </div>
+  } @else {
+    <div class="table-wrapper">
+      <table class="data-table">
+        <thead>
+          <tr>
+            <th style="width: 150px">Mã định danh</th>
+            <th>Tên cơ quan, tổ chức</th>
+            <th>Địa chỉ</th>
+            <th style="width: 190px">Email</th>
+            <th style="width: 130px">Điện thoại</th>
+            <th style="width: 150px; text-align: right">Thao tác</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (o of filtered(); track o.id) {
+            <tr>
+              <td><span class="badge">{{ o.organId }}</span></td>
+              <td class="font-semibold">{{ o.organName }}</td>
+              <td>{{ o.address ?? '—' }}</td>
+              <td>{{ o.email ?? '—' }}</td>
+              <td>{{ o.phone ?? '—' }}</td>
+              <td class="actions">
+                <button type="button" class="btn-action edit" (click)="openEditModal(o)">Sửa</button>
+                <button type="button" class="btn-action delete" (click)="remove(o)">Xóa</button>
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  }
+</div>
+
+@if (showModal()) {
+  <div class="modal-backdrop" (mousedown)="$event.target === $event.currentTarget ? closeModal() : null">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h3>{{ editingId() ? 'Cập nhật cơ quan, tổ chức' : 'Thêm cơ quan, tổ chức mới' }}</h3>
+        <button type="button" class="close-btn" (click)="closeModal()">&times;</button>
+      </div>
+
+      <form (ngSubmit)="save()" #organForm="ngForm" class="modal-body">
+        <div class="form-group">
+          <label for="organId">Mã định danh <span class="required">*</span></label>
+          <input
+            id="organId"
+            name="organId"
+            type="text"
+            maxlength="13"
+            required
+            placeholder="Tối đa 13 ký tự, ví dụ: G11.000.00.00"
+            [(ngModel)]="formOrganId"
+          />
+        </div>
+
+        <div class="form-group">
+          <label for="organName">Tên cơ quan, tổ chức <span class="required">*</span></label>
+          <input
+            id="organName"
+            name="organName"
+            type="text"
+            maxlength="200"
+            required
+            [(ngModel)]="formOrganName"
+          />
+        </div>
+
+        <div class="form-group">
+          <label for="organAddress">Địa chỉ</label>
+          <input id="organAddress" name="address" type="text" maxlength="300" [(ngModel)]="formAddress" />
+        </div>
+
+        <div class="form-row">
+          <div class="form-group">
+            <label for="organEmail">Email</label>
+            <input id="organEmail" name="email" type="text" maxlength="150" [(ngModel)]="formEmail" />
+          </div>
+          <div class="form-group">
+            <label for="organPhone">Điện thoại</label>
+            <input id="organPhone" name="phone" type="text" maxlength="30" [(ngModel)]="formPhone" />
+          </div>
+        </div>
+
+        @if (modalError()) {
+          <div class="alert-error modal-alert">{{ modalError() }}</div>
+        }
+
+        <div class="modal-footer">
+          <button type="button" class="btn-secondary" (click)="closeModal()" [disabled]="submitting()">Hủy</button>
+          <button type="submit" class="btn-primary" [disabled]="organForm.invalid || submitting()">
+            {{ submitting() ? 'Đang lưu...' : 'Lưu lại' }}
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+}

@@ -32,7 +32,7 @@
     </div>
 
     <div class="form-group">
-      <label>3. Tên loại văn bản (TypeName) <span class="required">*</span></label>
+      <label>Tên loại văn bản <span class="required">*</span></label>
       <select
         name="documentTypeId"
         [(ngModel)]="documentTypeId"
@@ -46,7 +46,7 @@
     </div>
 
     <div class="form-group">
-      <label>4. Số của văn bản (CodeNumber) <span class="required">*</span></label>
+      <label>Số của văn bản<span class="required">*</span></label>
       <input
         type="text"
         name="codeNumber"
@@ -58,7 +58,7 @@
     </div>
 
     <div class="form-group">
-      <label>5. Ký hiệu văn bản (CodeNotation) <span class="required">*</span></label>
+      <label>Ký hiệu văn bản <span class="required">*</span></label>
       <input
         type="text"
         name="codeNotation"
@@ -70,7 +70,7 @@
     </div>
 
     <div class="form-group">
-      <label>6. Ngày ban hành (IssuedDate) <span class="required">*</span></label>
+      <label>Ngày ban hành <span class="required">*</span></label>
       <input type="date" name="issuedDate" [(ngModel)]="issuedDate" required />
     </div>
     </div>
@@ -79,12 +79,12 @@
   <div class="section-title">II. Nội dung trích yếu, Người ký &amp; Thời hạn trả lời</div>
   <div class="grid-4">
     <div class="form-group span-2">
-      <label>7. Cơ quan ban hành văn bản (OrganName) <span class="required">*</span></label>
+      <label>Cơ quan ban hành văn bản <span class="required">*</span></label>
       <input type="text" name="organName" maxlength="200" [(ngModel)]="organName" required />
     </div>
 
     <div class="form-group">
-      <label>12.1 Chức vụ người ký (Position)</label>
+      <label>Chức vụ người ký</label>
       <input
         type="text"
         name="signerPosition"
@@ -95,7 +95,7 @@
     </div>
 
     <div class="form-group">
-      <label>12.2 Họ tên người ký (FullName)</label>
+      <label>Họ tên người ký</label>
       <input
         type="text"
         name="signerFullName"
@@ -106,7 +106,7 @@
     </div>
 
     <div class="form-group span-4">
-      <label>8. Trích yếu nội dung văn bản đi (Subject) <span class="required">*</span></label>
+      <label>Trích yếu nội dung văn bản đi <span class="required">*</span></label>
       <textarea
         name="subject"
         rows="2"
@@ -118,7 +118,7 @@
     </div>
 
     <div class="form-group">
-      <label>14. Mức độ khẩn (Priority)</label>
+      <label>Mức độ khẩn</label>
       <select name="priority" [(ngModel)]="priority">
         <option [ngValue]="0">Bình thường</option>
         <option [ngValue]="1">Khẩn</option>
@@ -128,17 +128,17 @@
     </div>
 
     <div class="form-group">
-      <label>15. Số bản phát hành (IssuedAmount)</label>
+      <label>Số bản phát hành</label>
       <input type="number" name="issuedAmount" min="1" max="999" [(ngModel)]="issuedAmount" />
     </div>
 
     <div class="form-group">
-      <label>16. Hạn trả lời văn bản (DueDate)</label>
+      <label>Hạn trả lời văn bản </label>
       <input type="date" name="dueDate" [(ngModel)]="dueDate" />
     </div>
 
     <div class="form-group">
-      <label>9. Ngôn ngữ &amp; 10. Số trang</label>
+      <label>Ngôn ngữ &amp;  Số trang</label>
       <div style="display: flex; gap: 6px">
         <input type="text" name="language" style="flex: 1" [(ngModel)]="language" />
         <input type="number" name="pageAmount" min="1" style="width: 75px" [(ngModel)]="pageAmount" />
@@ -146,7 +146,7 @@
     </div>
 
     <div class="form-group span-2">
-      <label>11. Ghi chú (Description)</label>
+      <label>Ghi chú</label>
       <input type="text" name="description" maxlength="500" [(ngModel)]="description" />
     </div>
 
@@ -178,7 +178,7 @@
     </div>
 
     <div class="form-group">
-      <label>13.1 Mã định danh CQ nhận (OrganId)</label>
+      <label>Mã định danh CQ nhận</label>
       <input
         type="text"
         name="newRecOrganId"
@@ -189,7 +189,7 @@
     </div>
 
     <div class="form-group">
-      <label>13.2 Tên cơ quan, tổ chức nhận (OrganName)</label>
+      <label>Tên cơ quan, tổ chức nhận</label>
       <input
         type="text"
         name="newRecOrganName"
@@ -218,8 +218,8 @@
     <thead>
       <tr>
         <th style="width: 50px">STT</th>
-        <th style="width: 160px">13.1 MÃ ĐỊNH DANH (OrganId)</th>
-        <th>13.2 TÊN CƠ QUAN, TỔ CHỨC NHẬN VĂN BẢN (OrganName)</th>
+        <th style="width: 160px">MÃ ĐỊNH DANH (OrganId)</th>
+        <th>TÊN CƠ QUAN, TỔ CHỨC NHẬN VĂN BẢN (OrganName)</th>
         <th style="width: 90px">SỐ BẢN</th>
         <th style="width: 160px">PHƯƠNG THỨC GỬI</th>
         <th style="width: 80px">XÓA</th>

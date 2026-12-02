@@ -1,0 +1,140 @@
+<div class="page-header">
+  <h2>Loại văn bản</h2>
+  <div class="breadcrumb">
+    <a routerLink="/home">Tổng quan</a>
+    <span>/</span>
+    <span>Danh mục</span>
+    <span>/</span>
+    <span class="current">Loại văn bản</span>
+  </div>
+</div>
+
+<div class="toolbar">
+  <div class="toolbar-left">
+    <input
+      type="text"
+      class="search-input"
+      placeholder="Tìm theo tên, ký hiệu, nhóm văn bản..."
+      [ngModel]="keyword()"
+      (ngModelChange)="keyword.set($event)"
+    />
+  </div>
+
+  <button type="button" class="btn-primary" (click)="openCreateModal()">+ Thêm loại văn bản</button>
+</div>
+
+@if (pageError()) {
+  <div class="alert-error">{{ pageError() }}</div>
+}
+
+<div class="card">
+  @if (loading()) {
+    <div class="empty-state">Đang tải dữ liệu...</div>
+  } @else if (filtered().length === 0) {
+    <div class="empty-state">
+      <p class="empty-title">Chưa có loại văn bản nào</p>
+      <p class="empty-hint">Nhấn "+ Thêm loại văn bản" để khởi tạo.</p>
+    </div>
+  } @else {
+    <div class="table-wrapper">
+      <table class="data-table">
+        <thead>
+          <tr>
+            <th>Tên loại văn bản</th>
+            <th style="width: 160px">Ký hiệu</th>
+            <th style="width: 200px">Nhóm văn bản</th>
+            <th style="width: 150px; text-align: right">Thao tác</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (t of filtered(); track t.id) {
+            <tr>
+              <td class="font-semibold">{{ t.name }}</td>
+              <td>
+                @if (t.abbreviation) {
+                  <span class="badge">{{ t.abbreviation }}</span>
+                } @else {
+                  <span class="text-muted">—</span>
+                }
+              </td>
+              <td>{{ t.category }}</td>
+              <td class="actions">
+                <button type="button" class="btn-action edit" (click)="openEditModal(t)">Sửa</button>
+                <button type="button" class="btn-action delete" (click)="remove(t)">Xóa</button>
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  }
+</div>
+
+@if (showModal()) {
+  <div class="modal-backdrop" (mousedown)="$event.target === $event.currentTarget ? closeModal() : null">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h3>{{ editingId() ? 'Cập nhật loại văn bản' : 'Thêm loại văn bản mới' }}</h3>
+        <button type="button" class="close-btn" (click)="closeModal()">&times;</button>
+      </div>
+
+      <form (ngSubmit)="save()" #typeForm="ngForm" class="modal-body">
+        <div class="form-group">
+          <label for="typeName">Tên loại văn bản <span class="required">*</span></label>
+          <input
+            id="typeName"
+            name="name"
+            type="text"
+            maxlength="100"
+            required
+            placeholder="Ví dụ: Quyết định"
+            [(ngModel)]="formName"
+          />
+        </div>
+
+        <div class="form-row">
+          <div class="form-group">
+            <label for="typeAbbreviation">Ký hiệu</label>
+            <input
+              id="typeAbbreviation"
+              name="abbreviation"
+              type="text"
+              maxlength="10"
+              placeholder="Ví dụ: QĐ"
+              [(ngModel)]="formAbbreviation"
+            />
+          </div>
+
+          <div class="form-group">
+            <label for="typeCategory">Nhóm văn bản <span class="required">*</span></label>
+            <input
+              id="typeCategory"
+              name="category"
+              type="text"
+              maxlength="20"
+              required
+              list="categoryOptions"
+              [(ngModel)]="formCategory"
+            />
+            <datalist id="categoryOptions">
+              @for (c of categories(); track c) {
+                <option [value]="c"></option>
+              }
+            </datalist>
+          </div>
+        </div>
+
+        @if (modalError()) {
+          <div class="alert-error modal-alert">{{ modalError() }}</div>
+        }
+
+        <div class="modal-footer">
+          <button type="button" class="btn-secondary" (click)="closeModal()" [disabled]="submitting()">Hủy</button>
+          <button type="submit" class="btn-primary" [disabled]="typeForm.invalid || submitting()">
+            {{ submitting() ? 'Đang lưu...' : 'Lưu lại' }}
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+}

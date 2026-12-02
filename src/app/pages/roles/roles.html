@@ -1,0 +1,121 @@
+<div class="page-header">
+  <h2>Phân quyền</h2>
+  <div class="breadcrumb">
+    <a routerLink="/home">Tổng quan</a>
+    <span>/</span>
+    <span>Quản trị hệ thống</span>
+    <span>/</span>
+    <span class="current">Phân quyền</span>
+  </div>
+</div>
+
+@if (pageError()) {
+  <div class="alert-error">{{ pageError() }}</div>
+}
+@if (pageSuccess()) {
+  <div class="alert-success">{{ pageSuccess() }}</div>
+}
+
+<h3 class="section-title" style="margin-top: 0">Các vai trò trong hệ thống</h3>
+<div class="card">
+  <div class="table-wrapper">
+    <table class="data-table">
+      <thead>
+        <tr>
+          <th style="width: 170px">Vai trò</th>
+          <th style="width: 170px">Mã</th>
+          <th>Quyền hạn chính</th>
+          <th style="width: 100px; text-align: center">Số người</th>
+        </tr>
+      </thead>
+      <tbody>
+        @for (r of roles(); track r.name) {
+          <tr>
+            <td class="font-semibold">{{ r.label }}</td>
+            <td><span class="role-chip" [attr.data-role]="r.name">{{ r.name }}</span></td>
+            <td>{{ r.description }}</td>
+            <td style="text-align: center">{{ countOf(r.name) }}</td>
+          </tr>
+        }
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<h3 class="section-title">Gán vai trò cho người dùng</h3>
+<div class="toolbar">
+  <div class="toolbar-left">
+    <input
+      type="text"
+      class="search-input"
+      placeholder="Tìm theo họ tên, email, phòng ban..."
+      [ngModel]="keyword()"
+      (ngModelChange)="keyword.set($event)"
+    />
+  </div>
+</div>
+
+<div class="card">
+  @if (loading()) {
+    <div class="empty-state">Đang tải dữ liệu...</div>
+  } @else if (filteredUsers().length === 0) {
+    <div class="empty-state">
+      <p class="empty-title">Không có người dùng nào</p>
+    </div>
+  } @else {
+    <div class="table-wrapper">
+      <table class="data-table matrix">
+        <thead>
+          <tr>
+            <th>Người dùng</th>
+            @for (r of roles(); track r.name) {
+              <th [title]="r.name">{{ r.label }}</th>
+            }
+            <th style="width: 150px">Thao tác</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (u of filteredUsers(); track u.id) {
+            <tr [class.dirty]="dirty(u)">
+              <td>
+                <span class="font-semibold">{{ u.fullName }}</span>
+                <span class="sub-text">{{ u.email }}{{ u.departmentName ? ' · ' + u.departmentName : '' }}</span>
+              </td>
+              @for (r of roles(); track r.name) {
+                <td>
+                  <input
+                    type="checkbox"
+                    [checked]="has(u, r.name)"
+                    [disabled]="savingId() === u.id || (r.name === 'ADMIN' && isSelf(u))"
+                    [title]="r.name === 'ADMIN' && isSelf(u) ? 'Không thể tự thay đổi quyền quản trị của chính mình' : r.label"
+                    (change)="toggle(u, r.name, $event)"
+                  />
+                </td>
+              }
+              <td>
+                @if (dirty(u)) {
+                  <button
+                    type="button"
+                    class="btn-action edit"
+                    [disabled]="savingId() === u.id"
+                    (click)="save(u)"
+                  >
+                    {{ savingId() === u.id ? 'Đang lưu...' : 'Lưu' }}
+                  </button>
+                  <button
+                    type="button"
+                    class="btn-action neutral"
+                    [disabled]="savingId() === u.id"
+                    (click)="reset(u)"
+                  >
+                    Hoàn tác
+                  </button>
+                }
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  }
+</div>

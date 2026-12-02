@@ -1,0 +1,275 @@
+<div class="page-header">
+  <h2>Người dùng</h2>
+  <div class="breadcrumb">
+    <a routerLink="/home">Tổng quan</a>
+    <span>/</span>
+    <span>Quản trị hệ thống</span>
+    <span>/</span>
+    <span class="current">Người dùng</span>
+  </div>
+</div>
+
+<div class="toolbar">
+  <div class="toolbar-left">
+    <input
+      type="text"
+      class="search-input"
+      placeholder="Tìm theo họ tên, email, số điện thoại, phòng ban..."
+      [ngModel]="keyword()"
+      (ngModelChange)="keyword.set($event)"
+    />
+
+    <select class="type-select" [ngModel]="statusFilter()" (ngModelChange)="statusFilter.set($event)">
+      <option value="">-- Mọi trạng thái --</option>
+      <option value="ACTIVE">Hoạt động</option>
+      <option value="INACTIVE">Ngừng hoạt động</option>
+      <option value="LOCKED">Đã khóa</option>
+    </select>
+
+    <select class="type-select" [ngModel]="roleFilter()" (ngModelChange)="roleFilter.set($event)">
+      <option value="">-- Mọi vai trò --</option>
+      @for (r of roles(); track r.name) {
+        <option [value]="r.name">{{ r.label }}</option>
+      }
+    </select>
+  </div>
+
+  <button type="button" class="btn-primary" (click)="openCreateModal()">+ Thêm người dùng</button>
+</div>
+
+@if (pageError()) {
+  <div class="alert-error">{{ pageError() }}</div>
+}
+@if (pageSuccess()) {
+  <div class="alert-success">{{ pageSuccess() }}</div>
+}
+
+<div class="card">
+  @if (loading()) {
+    <div class="empty-state">Đang tải dữ liệu...</div>
+  } @else if (filtered().length === 0) {
+    <div class="empty-state">
+      <p class="empty-title">Không có người dùng nào</p>
+      <p class="empty-hint">Thử đổi bộ lọc hoặc nhấn "+ Thêm người dùng".</p>
+    </div>
+  } @else {
+    <div class="table-wrapper">
+      <table class="data-table">
+        <thead>
+          <tr>
+            <th>Họ tên / Email</th>
+            <th style="width: 120px">Điện thoại</th>
+            <th style="width: 180px">Phòng ban</th>
+            <th>Vai trò</th>
+            <th style="width: 130px">Trạng thái</th>
+            <th style="width: 270px; text-align: right">Thao tác</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (u of filtered(); track u.id) {
+            <tr>
+              <td>
+                <span class="font-semibold">{{ u.fullName }}</span>
+                <span class="sub-text">{{ u.email }}</span>
+              </td>
+              <td>{{ u.phone ?? '—' }}</td>
+              <td>{{ u.departmentName ?? '—' }}</td>
+              <td>
+                <div class="chip-list">
+                  @for (r of u.roles; track r) {
+                    <span class="role-chip" [attr.data-role]="r">{{ roleLabel(r) }}</span>
+                  }
+                </div>
+              </td>
+              <td>
+                <span class="status-badge" [attr.data-status]="u.status">{{ statusLabel(u.status) }}</span>
+              </td>
+              <td class="actions">
+                <button type="button" class="btn-action edit" (click)="openEditModal(u)">Sửa</button>
+                <button type="button" class="btn-action neutral" (click)="openResetModal(u)">Đặt lại MK</button>
+                <button
+                  type="button"
+                  class="btn-action warn"
+                  [disabled]="isSelf(u)"
+                  [title]="isSelf(u) ? 'Bạn không thể tự khóa tài khoản của mình' : ''"
+                  (click)="toggleLock(u)"
+                >
+                  {{ u.status === 'ACTIVE' ? 'Khóa' : 'Mở khóa' }}
+                </button>
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  }
+</div>
+
+<!-- Hộp thoại Thêm / Cập nhật -->
+@if (showModal()) {
+  <div class="modal-backdrop" (mousedown)="$event.target === $event.currentTarget ? closeModal() : null">
+    <div class="modal-card wide">
+      <div class="modal-header">
+        <h3>{{ editingId() ? 'Cập nhật người dùng' : 'Thêm người dùng mới' }}</h3>
+        <button type="button" class="close-btn" (click)="closeModal()">&times;</button>
+      </div>
+
+      <form (ngSubmit)="saveUser()" #userForm="ngForm" class="modal-body">
+        <div class="form-row">
+          <div class="form-group">
+            <label for="userFullName">Họ và tên <span class="required">*</span></label>
+            <input
+              id="userFullName"
+              name="fullName"
+              type="text"
+              maxlength="255"
+              required
+              [(ngModel)]="formFullName"
+            />
+          </div>
+
+          <div class="form-group">
+            <label for="userEmail">Email đăng nhập <span class="required">*</span></label>
+            <input
+              id="userEmail"
+              name="email"
+              type="text"
+              maxlength="255"
+              required
+              [disabled]="isEditingSelf()"
+              [(ngModel)]="formEmail"
+            />
+            @if (isEditingSelf()) {
+              <small class="hint">Không thể đổi email của chính bạn khi đang đăng nhập</small>
+            }
+          </div>
+        </div>
+
+        <div class="form-row">
+          <div class="form-group">
+            <label for="userPhone">Số điện thoại</label>
+            <input id="userPhone" name="phone" type="text" maxlength="20" [(ngModel)]="formPhone" />
+          </div>
+
+          <div class="form-group">
+            <label for="userDepartment">Phòng ban</label>
+            <select id="userDepartment" name="departmentId" [(ngModel)]="formDepartmentId">
+              <option [ngValue]="null">-- Chưa thuộc phòng ban --</option>
+              @for (d of departments(); track d.id) {
+                <option [ngValue]="d.id">{{ d.name }}</option>
+              }
+            </select>
+          </div>
+        </div>
+
+        <div class="form-row">
+          @if (!editingId()) {
+            <div class="form-group">
+              <label for="userPassword">Mật khẩu <span class="required">*</span></label>
+              <input
+                id="userPassword"
+                name="password"
+                type="password"
+                minlength="6"
+                maxlength="100"
+                autocomplete="new-password"
+                [(ngModel)]="formPassword"
+              />
+              <small class="hint">Ít nhất 6 ký tự</small>
+            </div>
+          }
+
+          <div class="form-group">
+            <label for="userStatus">Trạng thái</label>
+            <select id="userStatus" name="status" [(ngModel)]="formStatus">
+              <option value="ACTIVE">Hoạt động</option>
+              <option value="INACTIVE">Ngừng hoạt động</option>
+              <option value="LOCKED">Đã khóa</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label>Vai trò <span class="required">*</span></label>
+          <div class="checkbox-grid">
+            @for (r of roles(); track r.name) {
+              <label [title]="r.description">
+                <input
+                  type="checkbox"
+                  [checked]="formRoles().includes(r.name)"
+                  (change)="toggleFormRole(r.name, $event)"
+                />
+                {{ r.label }}
+              </label>
+            }
+          </div>
+          <small class="hint">Một người có thể có nhiều vai trò</small>
+        </div>
+
+        @if (modalError()) {
+          <div class="alert-error modal-alert">{{ modalError() }}</div>
+        }
+
+        <div class="modal-footer">
+          <button type="button" class="btn-secondary" (click)="closeModal()" [disabled]="submitting()">Hủy</button>
+          <button type="submit" class="btn-primary" [disabled]="submitting()">
+            {{ submitting() ? 'Đang lưu...' : 'Lưu lại' }}
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+}
+
+<!-- Hộp thoại Đặt lại mật khẩu -->
+@if (resetTarget(); as t) {
+  <div class="modal-backdrop" (mousedown)="$event.target === $event.currentTarget ? closeResetModal() : null">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h3>Đặt lại mật khẩu</h3>
+        <button type="button" class="close-btn" (click)="closeResetModal()">&times;</button>
+      </div>
+
+      <form (ngSubmit)="saveReset()" class="modal-body">
+        <p>
+          Đặt mật khẩu mới cho <strong>{{ t.fullName }}</strong> ({{ t.email }}).
+        </p>
+
+        <div class="form-group">
+          <label for="resetPassword">Mật khẩu mới <span class="required">*</span></label>
+          <input
+            id="resetPassword"
+            name="resetPassword"
+            type="password"
+            maxlength="100"
+            autocomplete="new-password"
+            [(ngModel)]="resetPassword"
+          />
+        </div>
+
+        <div class="form-group">
+          <label for="resetConfirm">Nhập lại mật khẩu <span class="required">*</span></label>
+          <input
+            id="resetConfirm"
+            name="resetConfirm"
+            type="password"
+            maxlength="100"
+            autocomplete="new-password"
+            [(ngModel)]="resetConfirm"
+          />
+        </div>
+
+        @if (resetError()) {
+          <div class="alert-error modal-alert">{{ resetError() }}</div>
+        }
+
+        <div class="modal-footer">
+          <button type="button" class="btn-secondary" (click)="closeResetModal()" [disabled]="resetting()">Hủy</button>
+          <button type="submit" class="btn-primary" [disabled]="resetting()">
+            {{ resetting() ? 'Đang lưu...' : 'Đặt lại mật khẩu' }}
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+}
