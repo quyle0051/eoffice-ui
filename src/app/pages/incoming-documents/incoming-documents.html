@@ -26,32 +26,22 @@
 
     <div class="filter-group">
       <label for="bookId">Sổ văn bản</label>
-      <select id="bookId" name="bookId" [(ngModel)]="selectedBookId">
-        <option [ngValue]="null">-- Tất cả sổ --</option>
-        @for (b of books(); track b.id) {
-          <option [ngValue]="b.id">{{ b.name }}</option>
-        }
-      </select>
+      <app-search-select inputId="bookId" name="bookId" [(ngModel)]="selectedBookId" [options]="books() | toOptions:'id':'name'" allowEmpty placeholder="-- Tất cả sổ --"></app-search-select>
     </div>
 
     <div class="filter-group">
       <label for="typeId">Loại văn bản</label>
-      <select id="typeId" name="typeId" [(ngModel)]="selectedTypeId">
-        <option [ngValue]="null">-- Tất cả loại --</option>
-        @for (t of types(); track t.id) {
-          <option [ngValue]="t.id">{{ t.name }} ({{ t.abbreviation }})</option>
-        }
-      </select>
+      <app-search-select inputId="typeId" name="typeId" [(ngModel)]="selectedTypeId" [options]="types() | toOptions:'id':'{name} ({abbreviation})'" allowEmpty placeholder="-- Tất cả loại --"></app-search-select>
     </div>
 
     <div class="filter-group">
       <label for="from">Ngày đến từ</label>
-      <input id="from" name="arrivalFrom" type="date" [(ngModel)]="arrivalFrom" />
+      <app-date-input inputId="from" name="arrivalFrom" [(ngModel)]="arrivalFrom"></app-date-input>
     </div>
 
     <div class="filter-group">
       <label for="to">Đến ngày</label>
-      <input id="to" name="arrivalTo" type="date" [(ngModel)]="arrivalTo" />
+      <app-date-input inputId="to" name="arrivalTo" [(ngModel)]="arrivalTo"></app-date-input>
     </div>
   </div>
 
@@ -59,13 +49,7 @@
     <div class="filter-grid advanced-grid">
       <div class="filter-group">
         <label for="status">Trạng thái xử lý</label>
-        <select id="status" name="status" [ngModel]="selectedStatus"
-                (ngModelChange)="selectedStatus = $event; onSearch()">
-          <option value="">-- Tất cả --</option>
-          @for (s of statusOptions; track s.value) {
-            <option [value]="s.value">{{ s.label }}</option>
-          }
-        </select>
+        <app-search-select inputId="status" name="status" [ngModel]="selectedStatus" (ngModelChange)="selectedStatus = $event; onSearch()" [options]="statusOptions | toOptions:'value':'label'" allowEmpty [emptyValue]="''" placeholder="-- Tất cả --"></app-search-select>
       </div>
 
       <div class="filter-group">
@@ -92,14 +76,12 @@
 
       <div class="filter-group">
         <label for="dueFrom">Hạn xử lý từ</label>
-        <input id="dueFrom" name="dueFrom" type="date" [ngModel]="dueFrom"
-               (ngModelChange)="dueFrom = $event; onSearch()" />
+        <app-date-input inputId="dueFrom" name="dueFrom" [ngModel]="dueFrom" (ngModelChange)="dueFrom = $event; onSearch()"></app-date-input>
       </div>
 
       <div class="filter-group">
         <label for="dueTo">Hạn xử lý đến</label>
-        <input id="dueTo" name="dueTo" type="date" [ngModel]="dueTo"
-               (ngModelChange)="dueTo = $event; onSearch()" />
+        <app-date-input inputId="dueTo" name="dueTo" [ngModel]="dueTo" (ngModelChange)="dueTo = $event; onSearch()"></app-date-input>
       </div>
 
       <div class="filter-group check-group">
@@ -398,11 +380,7 @@
         @if (workflowAction() === 'SUBMIT_CHIEF' && dispatchOptions(); as opts) {
           <div class="filter-group" style="margin-bottom: 12px">
             <label>Chọn Chánh văn phòng nhận:</label>
-            <select name="chiefId" [(ngModel)]="wfReceiverId">
-              @for (u of opts.officeChiefs; track u.id) {
-                <option [ngValue]="u.id">{{ u.fullName }} ({{ u.email }})</option>
-              }
-            </select>
+            <app-search-select name="chiefId" [(ngModel)]="wfReceiverId" [options]="opts.officeChiefs | toOptions:'id':'{fullName} ({email})'" placeholder="-- Chọn --"></app-search-select>
           </div>
         }
 
@@ -410,11 +388,7 @@
         @if (workflowAction() === 'FORWARD_DIRECTOR' && dispatchOptions(); as opts) {
           <div class="filter-group" style="margin-bottom: 12px">
             <label>Chọn Giám đốc trình duyệt:</label>
-            <select name="directorId" [(ngModel)]="wfReceiverId">
-              @for (u of opts.directors; track u.id) {
-                <option [ngValue]="u.id">{{ u.fullName }} ({{ u.email }})</option>
-              }
-            </select>
+            <app-search-select name="directorId" [(ngModel)]="wfReceiverId" [options]="opts.directors | toOptions:'id':'{fullName} ({email})'" placeholder="-- Chọn --"></app-search-select>
           </div>
         }
 
@@ -433,8 +407,17 @@
               </label>
             </div>
 
+            <input
+                type="text"
+                class="search-input"
+                name="wfDeptSearch"
+                placeholder="Tìm phòng ban, trưởng phòng, phó phòng..."
+                [ngModel]="wfDeptKeyword()"
+                (ngModelChange)="wfDeptKeyword.set($event)"
+                (keydown.enter)="$event.preventDefault()"
+              />
             <div class="checkbox-list">
-              @for (dept of dispatchOptions()?.departments ?? []; track dept.id) {
+              @for (dept of wfFilteredDepartments(); track dept.id) {
                 <label class="checkbox-item">
                   <input
                     type="checkbox"
@@ -449,15 +432,24 @@
                   </span>
                 </label>
               } @empty {
-                <div class="sub-text">Chưa có dữ liệu phòng ban</div>
+                <div class="sub-text">Không có phòng ban phù hợp</div>
               }
             </div>
 
             <div class="dispatch-title" style="margin-top: 12px">
               2. Hoặc chọn thêm Người đảm nhận chính (Assignee):
             </div>
+            <input
+                type="text"
+                class="search-input"
+                name="wfUserSearch"
+                placeholder="Tìm cán bộ theo tên, email, phòng ban..."
+                [ngModel]="wfUserKeyword()"
+                (ngModelChange)="wfUserKeyword.set($event)"
+                (keydown.enter)="$event.preventDefault()"
+              />
             <div class="checkbox-list">
-              @for (usr of dispatchOptions()?.allUsers ?? []; track usr.id) {
+              @for (usr of wfFilteredUsers(); track usr.id) {
                 <label class="checkbox-item">
                   <input
                     type="checkbox"
@@ -466,38 +458,25 @@
                   />
                   <span>{{ usr.fullName }} ({{ usr.email }})</span>
                 </label>
-              }
+              } @empty {
+              <div class="sub-info" style="padding: 8px">Không tìm thấy cán bộ phù hợp</div>
+            }
             </div>
 
             <div class="detail-grid" style="margin-top: 12px">
               <div class="filter-group">
                 <label>3. Nhóm công việc (Task Group):</label>
-                <select name="wfTaskGroupId" [(ngModel)]="wfTaskGroupId">
-                  <option [ngValue]="null">-- Chọn nhóm công việc --</option>
-                  @for (grp of dispatchOptions()?.taskGroups ?? []; track grp.id) {
-                    <option [ngValue]="grp.id">{{ grp.name }}</option>
-                  }
-                </select>
+                <app-search-select name="wfTaskGroupId" [(ngModel)]="wfTaskGroupId" [options]="(dispatchOptions()?.taskGroups ?? []) | toOptions:'id':'name'" allowEmpty placeholder="-- Chọn nhóm công việc --"></app-search-select>
               </div>
 
               <div class="filter-group">
                 <label>4. Người theo dõi (Supervisor):</label>
-                <select name="wfSupervisorId" [(ngModel)]="wfSupervisorId">
-                  <option [ngValue]="null">-- Chọn người theo dõi --</option>
-                  @for (usr of dispatchOptions()?.allUsers ?? []; track usr.id) {
-                    <option [ngValue]="usr.id">{{ usr.fullName }}</option>
-                  }
-                </select>
+                <app-search-select name="wfSupervisorId" [(ngModel)]="wfSupervisorId" [options]="(dispatchOptions()?.allUsers ?? []) | toOptions:'id':'fullName'" allowEmpty placeholder="-- Chọn người theo dõi --"></app-search-select>
               </div>
 
               <div class="filter-group">
                 <label>5. Người hỗ trợ (Supporter):</label>
-                <select name="wfSupporterId" [(ngModel)]="wfSupporterId">
-                  <option [ngValue]="null">-- Chọn người hỗ trợ --</option>
-                  @for (usr of dispatchOptions()?.allUsers ?? []; track usr.id) {
-                    <option [ngValue]="usr.id">{{ usr.fullName }}</option>
-                  }
-                </select>
+                <app-search-select name="wfSupporterId" [(ngModel)]="wfSupporterId" [options]="(dispatchOptions()?.allUsers ?? []) | toOptions:'id':'fullName'" allowEmpty placeholder="-- Chọn người hỗ trợ --"></app-search-select>
               </div>
             </div>
           </div>

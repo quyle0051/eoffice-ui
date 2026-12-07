@@ -26,32 +26,22 @@
 
     <div class="filter-group">
       <label for="bookId">Sổ văn bản</label>
-      <select id="bookId" name="bookId" [(ngModel)]="selectedBookId">
-        <option [ngValue]="null">-- Tất cả sổ --</option>
-        @for (b of books(); track b.id) {
-          <option [ngValue]="b.id">{{ b.name }}</option>
-        }
-      </select>
+      <app-search-select inputId="bookId" name="bookId" [(ngModel)]="selectedBookId" [options]="books() | toOptions:'id':'name'" allowEmpty placeholder="-- Tất cả sổ --"></app-search-select>
     </div>
 
     <div class="filter-group">
       <label for="typeId">Loại văn bản</label>
-      <select id="typeId" name="typeId" [(ngModel)]="selectedTypeId">
-        <option [ngValue]="null">-- Tất cả loại --</option>
-        @for (t of types(); track t.id) {
-          <option [ngValue]="t.id">{{ t.name }} ({{ t.abbreviation }})</option>
-        }
-      </select>
+      <app-search-select inputId="typeId" name="typeId" [(ngModel)]="selectedTypeId" [options]="types() | toOptions:'id':'{name} ({abbreviation})'" allowEmpty placeholder="-- Tất cả loại --"></app-search-select>
     </div>
 
     <div class="filter-group">
       <label for="fromDate">Ngày ban hành từ</label>
-      <input id="fromDate" name="fromDate" type="date" [(ngModel)]="fromDate" />
+      <app-date-input inputId="fromDate" name="fromDate" [(ngModel)]="fromDate"></app-date-input>
     </div>
 
     <div class="filter-group">
       <label for="toDate">Đến ngày</label>
-      <input id="toDate" name="toDate" type="date" [(ngModel)]="toDate" />
+      <app-date-input inputId="toDate" name="toDate" [(ngModel)]="toDate"></app-date-input>
     </div>
   </div>
 
@@ -59,13 +49,7 @@
     <div class="filter-grid advanced-grid">
       <div class="filter-group">
         <label for="status">Trạng thái</label>
-        <select id="status" name="status" [ngModel]="selectedStatus"
-                (ngModelChange)="selectedStatus = $event; onSearch()">
-          <option value="">-- Tất cả --</option>
-          @for (s of statusOptions; track s.value) {
-            <option [value]="s.value">{{ s.label }}</option>
-          }
-        </select>
+        <app-search-select inputId="status" name="status" [ngModel]="selectedStatus" (ngModelChange)="selectedStatus = $event; onSearch()" [options]="statusOptions | toOptions:'value':'label'" allowEmpty [emptyValue]="''" placeholder="-- Tất cả --"></app-search-select>
       </div>
 
       <div class="filter-group">
@@ -87,14 +71,12 @@
 
       <div class="filter-group">
         <label for="dueFrom">Hạn xử lý từ</label>
-        <input id="dueFrom" name="dueFrom" type="date" [ngModel]="dueFrom"
-               (ngModelChange)="dueFrom = $event; onSearch()" />
+        <app-date-input inputId="dueFrom" name="dueFrom" [ngModel]="dueFrom" (ngModelChange)="dueFrom = $event; onSearch()"></app-date-input>
       </div>
 
       <div class="filter-group">
         <label for="dueTo">Hạn xử lý đến</label>
-        <input id="dueTo" name="dueTo" type="date" [ngModel]="dueTo"
-               (ngModelChange)="dueTo = $event; onSearch()" />
+        <app-date-input inputId="dueTo" name="dueTo" [ngModel]="dueTo" (ngModelChange)="dueTo = $event; onSearch()"></app-date-input>
       </div>
 
       <div class="filter-group check-group">

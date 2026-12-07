@@ -164,7 +164,7 @@
           </div>
           <div class="form-group">
             <label>Hạn xử lý việc con</label>
-            <input type="date" [(ngModel)]="subTaskDueDate" />
+            <app-date-input [(ngModel)]="subTaskDueDate"></app-date-input>
           </div>
         </div>
 
@@ -567,8 +567,17 @@
           </div>
         }
         @if (supportTab() === 'DEPT') {
+          <input
+            type="text"
+            class="search-input"
+            name="deptSearch"
+            placeholder="Tìm phòng ban, trưởng phòng, phó phòng..."
+            [ngModel]="deptKeyword()"
+            (ngModelChange)="deptKeyword.set($event)"
+            (keydown.enter)="$event.preventDefault()"
+          />
           <div class="picker-list">
-            @for (d of options()?.departments ?? []; track d.id) {
+            @for (d of filteredDepartments(); track d.id) {
               <div class="picker-row" style="flex-direction: column; gap: 6px">
                 <strong>{{ d.name }}</strong>
                 <div style="display: flex; gap: 20px">
@@ -592,12 +601,23 @@
                   </label>
                 </div>
               </div>
+            } @empty {
+              <div class="sub-info" style="padding: 8px">Không tìm thấy phòng ban phù hợp</div>
             }
           </div>
         }
         @if (supportTab() === 'GROUP') {
+          <input
+            type="text"
+            class="search-input"
+            name="groupSearch"
+            placeholder="Tìm nhóm công việc hoặc tên thành viên..."
+            [ngModel]="groupKeyword()"
+            (ngModelChange)="groupKeyword.set($event)"
+            (keydown.enter)="$event.preventDefault()"
+          />
           <div class="picker-list">
-            @for (g of options()?.taskGroups ?? []; track g.id) {
+            @for (g of filteredTaskGroups(); track g.id) {
               <label class="picker-row">
                 <input
                   type="checkbox"
@@ -608,6 +628,8 @@
                   <strong>{{ g.name }}</strong> ({{ g.memberCount }} thành viên)
                 </div>
               </label>
+            } @empty {
+              <div class="sub-info" style="padding: 8px">Không tìm thấy nhóm công việc phù hợp</div>
             }
           </div>
         }

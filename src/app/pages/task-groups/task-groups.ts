@@ -3,6 +3,7 @@ import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { Subject, Subscription, debounceTime, distinctUntilChanged } from 'rxjs';
 import { AuthService } from '../../services/auth.service';
+import { normalizeText } from '../../shared/text';
 import {
     TaskGroupMember,
     TaskGroupRequest,
@@ -40,14 +41,14 @@ export class TaskGroups implements OnInit, OnDestroy {
     selectedIds = signal<Set<number>>(new Set<number>());
 
     filteredOptions = computed(() => {
-        const kw = this.memberKeyword().trim().toLowerCase();
+        const kw = normalizeText(this.memberKeyword().trim());
         const all = this.memberOptions();
         if (!kw) return all;
         return all.filter(
             (u) =>
-                u.fullName.toLowerCase().includes(kw) ||
-                u.email.toLowerCase().includes(kw) ||
-                (u.departmentName ?? '').toLowerCase().includes(kw)
+                normalizeText(u.fullName).includes(kw) ||
+                normalizeText(u.email).includes(kw) ||
+                normalizeText(u.departmentName).includes(kw)
         );
     });
 

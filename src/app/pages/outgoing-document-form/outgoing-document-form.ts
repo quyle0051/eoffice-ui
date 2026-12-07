@@ -3,6 +3,8 @@ import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { DocumentBookResponse, DocumentBookService } from '../../services/document-book.service';
 import { DocumentTypeResponse, DocumentTypeService } from '../../services/document-type.service';
+import { DateInput } from '../../shared/date-input/date-input';
+import { SearchSelect, ToOptionsPipe } from '../../shared/search-select/search-select';
 import {
     OrganItem,
     OutgoingDocumentRequest,
@@ -12,13 +14,19 @@ import {
 
 @Component({
     selector: 'app-outgoing-document-form',
-    imports: [FormsModule, RouterLink],
+    imports: [FormsModule, RouterLink, DateInput, SearchSelect, ToOptionsPipe],
     templateUrl: './outgoing-document-form.html',
     styleUrl: './outgoing-document-form.css',
 })
 export class OutgoingDocumentForm implements OnInit {
     editId = signal<number | null>(null);
     books = signal<DocumentBookResponse[]>([]);
+
+    /** Nhãn hiển thị trong ô chọn sổ: "Tên sổ (viết tắt)". */
+    bookLabel = (item: unknown): string => {
+        const b = item as DocumentBookResponse;
+        return b.shortName ? `${b.name} (${b.shortName})` : b.name;
+    };
     types = signal<DocumentTypeResponse[]>([]);
     organs = signal<OrganItem[]>([]);
 
@@ -257,7 +265,10 @@ export class OutgoingDocumentForm implements OnInit {
         });
     }
 
+    /** Ngày hôm nay theo giờ địa phương (toISOString dùng giờ UTC nên trước 7 giờ sáng ở Việt Nam sẽ ra hôm qua). */
     private todayIso(): string {
-        return new Date().toISOString().slice(0, 10);
+        const now = new Date();
+        const offset = now.getTimezoneOffset() * 60000;
+        return new Date(now.getTime() - offset).toISOString().slice(0, 10);
     }
 }

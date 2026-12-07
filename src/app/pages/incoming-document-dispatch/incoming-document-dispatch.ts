@@ -12,6 +12,8 @@ import {
 } from '../../services/incoming-document.service';
 import { forkJoin } from 'rxjs';
 
+import { DateInput } from '../../shared/date-input/date-input';
+import { normalizeText } from '../../shared/text';
 export interface DeptRoleSelection {
     head: boolean;
     deputy: boolean;
@@ -37,7 +39,7 @@ export interface DispatchTableRow {
 
 @Component({
     selector: 'app-incoming-document-dispatch',
-    imports: [FormsModule, RouterLink],
+    imports: [FormsModule, RouterLink, DateInput],
     templateUrl: './incoming-document-dispatch.html',
     styleUrl: './incoming-document-dispatch.css',
 })
@@ -57,6 +59,9 @@ export class IncomingDocumentDispatch implements OnInit {
     activePicker = signal<PickerType>(null);
     pickerKeyword = signal('');
     supportTab = signal<'DEPT' | 'GROUP' | 'USER'>('DEPT');
+    // Ô tìm kiếm riêng cho tab Phòng ban và tab Nhóm công việc
+    deptKeyword = signal('');
+    groupKeyword = signal('');
 
     // Trạng thái chọn tạm thời trong Popup
     tempMainUserId = signal<number | null>(null);
@@ -67,33 +72,58 @@ export class IncomingDocumentDispatch implements OnInit {
     tempSupportGroupIds = signal<Set<number>>(new Set());
     tempSupportUserIds = signal<Set<number>>(new Set());
 
+    /** Tab Phòng ban: tìm theo tên phòng, trưởng phòng, phó phòng (không phân biệt dấu). */
+    filteredDepartments = computed(() => {
+        const kw = normalizeText(this.deptKeyword().trim());
+        const list = this.options()?.departments ?? [];
+        if (!kw) return list;
+        return list.filter(
+            (d) =>
+                normalizeText(d.name).includes(kw) ||
+                normalizeText(d.headName).includes(kw) ||
+                normalizeText(d.deputyName).includes(kw)
+        );
+    });
+
+    /** Tab Nhóm công việc: tìm theo tên nhóm hoặc tên thành viên. */
+    filteredTaskGroups = computed(() => {
+        const kw = normalizeText(this.groupKeyword().trim());
+        const list = this.options()?.taskGroups ?? [];
+        if (!kw) return list;
+        return list.filter(
+            (g) =>
+                normalizeText(g.name).includes(kw) ||
+                (g.members ?? []).some((m) => normalizeText(m.fullName).includes(kw))
+        );
+    });
+
     // Các danh sách chip hiển thị trên 3 khung xám giống hình mẫu
     mainRows = computed(() => this.tableRows().filter((r) => r.role === 'Chủ trì'));
     supervisorRows = computed(() => this.tableRows().filter((r) => r.role === 'Giám sát'));
     supportRows = computed(() => this.tableRows().filter((r) => r.role === 'Hỗ trợ'));
 
     filteredLeaders = computed(() => {
-        const kw = this.pickerKeyword().trim().toLowerCase();
+        const kw = normalizeText(this.pickerKeyword().trim());
         const list = this.options()?.leaders ?? [];
         if (!kw) return list;
         return list.filter(
             (u) =>
-                u.fullName.toLowerCase().includes(kw) ||
-                u.email.toLowerCase().includes(kw) ||
-                (u.departmentName ?? '').toLowerCase().includes(kw) ||
-                (u.rolesLabel ?? '').toLowerCase().includes(kw)
+                normalizeText(u.fullName).includes(kw) ||
+                normalizeText(u.email).includes(kw) ||
+                normalizeText(u.departmentName).includes(kw) ||
+                normalizeText(u.rolesLabel).includes(kw)
         );
     });
 
     filteredAllUsers = computed(() => {
-        const kw = this.pickerKeyword().trim().toLowerCase();
+        const kw = normalizeText(this.pickerKeyword().trim());
         const list = this.options()?.allUsers ?? [];
         if (!kw) return list;
         return list.filter(
             (u) =>
-                u.fullName.toLowerCase().includes(kw) ||
-                u.email.toLowerCase().includes(kw) ||
-                (u.departmentName ?? '').toLowerCase().includes(kw)
+                normalizeText(u.fullName).includes(kw) ||
+                normalizeText(u.email).includes(kw) ||
+                normalizeText(u.departmentName).includes(kw)
         );
     });
 
@@ -182,6 +212,8 @@ export class IncomingDocumentDispatch implements OnInit {
 
     openPicker(type: PickerType) {
         this.pickerKeyword.set('');
+        this.deptKeyword.set('');
+        this.groupKeyword.set('');
         this.activePicker.set(type);
 
         if (type === 'MAIN') {

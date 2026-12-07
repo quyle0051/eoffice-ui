@@ -22,35 +22,12 @@
     <div class="form-grid cols-4">
       <div class="form-group span-2">
         <label for="documentBookId">Sổ văn bản <span class="required">*</span></label>
-        <select
-          id="documentBookId"
-          name="documentBookId"
-          required
-          [disabled]="isEditMode()"
-          [(ngModel)]="documentBookId"
-          (ngModelChange)="onNumberingChange()"
-        >
-          <option [ngValue]="null">-- Chọn sổ văn bản --</option>
-          @for (b of books(); track b.id) {
-            <option [ngValue]="b.id">{{ b.name }}</option>
-          }
-        </select>
+        <app-search-select inputId="documentBookId" name="documentBookId" required [disabled]="isEditMode()" [(ngModel)]="documentBookId" (ngModelChange)="onNumberingChange()" [options]="books() | toOptions:'id':'name'" allowEmpty placeholder="-- Chọn sổ văn bản --"></app-search-select>
       </div>
 
       <div class="form-group">
         <label for="documentTypeId">Loại văn bản <span class="required">*</span></label>
-        <select
-          id="documentTypeId"
-          name="documentTypeId"
-          required
-          [(ngModel)]="documentTypeId"
-          (ngModelChange)="onNumberingChange()"
-        >
-          <option [ngValue]="null">-- Chọn loại văn bản --</option>
-          @for (t of types(); track t.id) {
-            <option [ngValue]="t.id">{{ t.name }} ({{ t.abbreviation }})</option>
-          }
-        </select>
+        <app-search-select inputId="documentTypeId" name="documentTypeId" required [(ngModel)]="documentTypeId" (ngModelChange)="onNumberingChange()" [options]="types() | toOptions:'id':'{name} ({abbreviation})'" allowEmpty placeholder="-- Chọn loại văn bản --"></app-search-select>
       </div>
 
       <div class="form-group">
@@ -65,19 +42,12 @@
 
       <div class="form-group">
         <label for="issuedDate">Ngày ban hành <span class="required">*</span></label>
-        <input
-          id="issuedDate"
-          name="issuedDate"
-          type="date"
-          required
-          [(ngModel)]="issuedDate"
-          (ngModelChange)="onNumberingChange()"
-        />
+        <app-date-input inputId="issuedDate" name="issuedDate" required [(ngModel)]="issuedDate" (ngModelChange)="onNumberingChange()"></app-date-input>
       </div>
 
       <div class="form-group">
         <label for="dueDate">Hạn xử lý</label>
-        <input id="dueDate" name="dueDate" type="date" [(ngModel)]="dueDate" />
+        <app-date-input inputId="dueDate" name="dueDate" [(ngModel)]="dueDate"></app-date-input>
       </div>
 
       <div class="form-group">

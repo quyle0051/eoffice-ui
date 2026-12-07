@@ -19,30 +19,19 @@
   <div class="grid-4">
     <div class="form-group">
       <label>Sổ văn bản đi <span class="required">*</span></label>
-      <select
+      <app-search-select
         name="documentBookId"
         [(ngModel)]="documentBookId"
         (ngModelChange)="onBookOrTypeChange()"
         required
-      >
-        @for (b of books(); track b.id) {
-          <option [ngValue]="b.id">{{ b.name }}{{ b.shortName ? ' (' + b.shortName + ')' : '' }}</option>
-        }
-      </select>
+        [options]="books() | toOptions:'id':bookLabel"
+        placeholder="-- Chọn sổ văn bản --"
+      ></app-search-select>
     </div>
 
     <div class="form-group">
       <label>Tên loại văn bản <span class="required">*</span></label>
-      <select
-        name="documentTypeId"
-        [(ngModel)]="documentTypeId"
-        (ngModelChange)="onBookOrTypeChange()"
-        required
-      >
-        @for (t of types(); track t.id) {
-          <option [ngValue]="t.id">{{ t.name }}</option>
-        }
-      </select>
+      <app-search-select name="documentTypeId" [(ngModel)]="documentTypeId" (ngModelChange)="onBookOrTypeChange()" required [options]="types() | toOptions:'id':'name'" placeholder="-- Chọn --"></app-search-select>
     </div>
 
     <div class="form-group">
@@ -71,7 +60,7 @@
 
     <div class="form-group">
       <label>Ngày ban hành <span class="required">*</span></label>
-      <input type="date" name="issuedDate" [(ngModel)]="issuedDate" required />
+      <app-date-input name="issuedDate" [(ngModel)]="issuedDate" required></app-date-input>
     </div>
     </div>
 
@@ -134,7 +123,7 @@
 
     <div class="form-group">
       <label>Hạn trả lời văn bản </label>
-      <input type="date" name="dueDate" [(ngModel)]="dueDate" />
+      <app-date-input name="dueDate" [(ngModel)]="dueDate"></app-date-input>
     </div>
 
     <div class="form-group">
@@ -165,16 +154,7 @@
   <div class="recipient-adder">
     <div class="form-group">
       <label>Chọn nhanh từ Danh mục cơ quan</label>
-      <select
-        name="presetOrgan"
-        [(ngModel)]="selectedOrganPresetId"
-        (ngModelChange)="onSelectPresetOrgan($event)"
-      >
-        <option [ngValue]="null">-- Chọn cơ quan có sẵn hoặc tự nhập bên cạnh --</option>
-        @for (o of organs(); track o.id) {
-          <option [ngValue]="o.id">{{ o.organId }} — {{ o.organName }}</option>
-        }
-      </select>
+      <app-search-select name="presetOrgan" [(ngModel)]="selectedOrganPresetId" (ngModelChange)="onSelectPresetOrgan($event)" [options]="organs() | toOptions:'id':'{organId} — {organName}'" allowEmpty placeholder="-- Chọn cơ quan có sẵn hoặc tự nhập bên cạnh --"></app-search-select>
     </div>
 
     <div class="form-group">

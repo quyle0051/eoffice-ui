@@ -20,12 +20,7 @@
       (ngModelChange)="keyword.set($event)"
     />
 
-    <select class="type-select" [ngModel]="typeFilter()" (ngModelChange)="typeFilter.set($event)">
-      <option value="">-- Tất cả loại sổ --</option>
-      @for (t of bookTypes(); track t.id) {
-        <option [value]="t.code">{{ t.name }}</option>
-      }
-    </select>
+    <app-search-select [ngModel]="typeFilter()" (ngModelChange)="typeFilter.set($event)" inline [options]="bookTypes() | toOptions:'code':'name'" allowEmpty [emptyValue]="''" placeholder="-- Tất cả loại sổ --"></app-search-select>
   </div>
 
   <button type="button" class="btn-primary" (click)="openCreateModal()">
@@ -116,18 +111,7 @@
         <div class="form-row">
           <div class="form-group">
             <label for="bookTypeId">Loại sổ <span class="required">*</span></label>
-            <select
-              id="bookTypeId"
-              name="bookTypeId"
-              required
-              [(ngModel)]="formBookTypeId"
-              (ngModelChange)="onTypeChange()"
-            >
-              <option [ngValue]="null">-- Chọn loại sổ --</option>
-              @for (t of bookTypes(); track t.id) {
-                <option [ngValue]="t.id">{{ t.name }}</option>
-              }
-            </select>
+            <app-search-select inputId="bookTypeId" name="bookTypeId" required [(ngModel)]="formBookTypeId" (ngModelChange)="onTypeChange()" [options]="bookTypes() | toOptions:'id':'name'" allowEmpty placeholder="-- Chọn loại sổ --"></app-search-select>
           </div>
 
           <div class="form-group">
@@ -145,12 +129,7 @@
 
         <div class="form-group">
           <label for="parentId">Sổ cha (nếu có)</label>
-          <select id="parentId" name="parentId" [(ngModel)]="formParentId" [disabled]="!formBookTypeId">
-            <option [ngValue]="null">-- Không có (Sổ gốc) --</option>
-            @for (p of parentOptions(); track p.id) {
-              <option [ngValue]="p.id">{{ p.name }}</option>
-            }
-          </select>
+          <app-search-select inputId="parentId" name="parentId" [(ngModel)]="formParentId" [disabled]="!formBookTypeId" [options]="parentOptions() | toOptions:'id':'name'" allowEmpty placeholder="-- Không có (Sổ gốc) --"></app-search-select>
           <small class="hint">Sổ cha phải cùng loại sổ</small>
         </div>
 

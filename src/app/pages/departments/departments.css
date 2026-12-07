@@ -1,0 +1,15 @@
+.list-search {
+    margin-bottom: 6px;
+    padding: 8px 10px;
+    border: 1px solid #c8d0dc;
+    border-radius: 6px;
+    background: #fff;
+    color: #1d2939;
+    font-size: 14px;
+    font-family: inherit;
+}
+
+.list-search:focus {
+    outline: none;
+    border-color: #1f3a68;
+}

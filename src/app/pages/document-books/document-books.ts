@@ -1,6 +1,8 @@
 import { Component, OnInit, computed, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
+import { SearchSelect, ToOptionsPipe } from '../../shared/search-select/search-select';
+import { normalizeText } from '../../shared/text';
 import {
     DocumentBookRequest,
     DocumentBookResponse,
@@ -10,7 +12,7 @@ import {
 
 @Component({
     selector: 'app-document-books',
-    imports: [FormsModule, RouterLink],
+    imports: [FormsModule, RouterLink, SearchSelect, ToOptionsPipe],
     templateUrl: './document-books.html',
     styleUrl: './document-books.css',
 })
@@ -36,16 +38,16 @@ export class DocumentBooks implements OnInit {
 
     // Danh sách đã lọc theo từ khóa
     filteredBooks = computed(() => {
-        const kw = this.keyword().trim().toLowerCase();
+        const kw = normalizeText(this.keyword().trim());
         const type = this.typeFilter();
         return this.books().filter((b) => {
             if (type && b.bookTypeCode !== type) return false;
             if (!kw) return true;
             return (
-                b.name.toLowerCase().includes(kw) ||
-                (b.shortName && b.shortName.toLowerCase().includes(kw)) ||
-                (b.parentName && b.parentName.toLowerCase().includes(kw)) ||
-                b.bookTypeName.toLowerCase().includes(kw)
+                normalizeText(b.name).includes(kw) ||
+                (b.shortName && normalizeText(b.shortName).includes(kw)) ||
+                (b.parentName && normalizeText(b.parentName).includes(kw)) ||
+                normalizeText(b.bookTypeName).includes(kw)
             );
         });
     });

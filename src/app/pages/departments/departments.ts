@@ -10,11 +10,12 @@ import {
 import { UserResponse, UserService } from '../../services/user.service';
 import { normalizeText } from '../../shared/text';
 
+import { SearchSelect, ToOptionsPipe } from '../../shared/search-select/search-select';
 @Component({
     selector: 'app-departments',
-    imports: [FormsModule, RouterLink],
+    imports: [FormsModule, RouterLink, SearchSelect, ToOptionsPipe],
     templateUrl: './departments.html',
-    styleUrl: '../../shared/crud-page.css',
+    styleUrls: ['../../shared/crud-page.css', './departments.css'],
 })
 export class Departments implements OnInit {
     departments = signal<DepartmentResponse[]>([]);
@@ -38,6 +39,12 @@ export class Departments implements OnInit {
 
     /** Chỉ cho chọn người đang hoạt động làm trưởng phòng, phó phòng, văn thư. */
     activeUsers = computed(() => this.users().filter((u) => u.status === 'ACTIVE'));
+
+    // Ô tìm kiếm nhanh trong hai danh sách tích chọn (không phân biệt dấu)
+    deputyKeyword = signal('');
+    clerkKeyword = signal('');
+    deputyChoices = computed(() => this.matchUsers(this.deputyKeyword()));
+    clerkChoices = computed(() => this.matchUsers(this.clerkKeyword()));
 
     filtered = computed(() => {
         const kw = normalizeText(this.keyword().trim());
@@ -79,6 +86,14 @@ export class Departments implements OnInit {
         });
     }
 
+    private matchUsers(keyword: string): UserResponse[] {
+        const kw = normalizeText(keyword.trim());
+        if (!kw) return this.activeUsers();
+        return this.activeUsers().filter(
+            (u) => normalizeText(u.fullName).includes(kw) || normalizeText(u.email).includes(kw)
+        );
+    }
+
     names(list: UserBrief[]): string {
         return list.map((u) => u.fullName).join(', ');
     }
@@ -115,6 +130,8 @@ export class Departments implements OnInit {
         this.formHeadId = null;
         this.formDeputyIds.set([]);
         this.formClerkIds.set([]);
+        this.deputyKeyword.set('');
+        this.clerkKeyword.set('');
         this.modalError.set('');
         this.showModal.set(true);
         setTimeout(() => document.getElementById('deptName')?.focus());
@@ -128,6 +145,8 @@ export class Departments implements OnInit {
         this.formHeadId = d.head ? d.head.id : null;
         this.formDeputyIds.set(d.deputies.map((u) => u.id));
         this.formClerkIds.set(d.clerks.map((u) => u.id));
+        this.deputyKeyword.set('');
+        this.clerkKeyword.set('');
         this.modalError.set('');
         this.showModal.set(true);
         setTimeout(() => document.getElementById('deptName')?.focus());

@@ -22,33 +22,12 @@
     <div class="form-grid cols-4">
       <div class="form-group span-2">
         <label for="documentBookId">Sổ văn bản <span class="required">*</span></label>
-        <select
-          id="documentBookId"
-          name="documentBookId"
-          required
-          [disabled]="isEditMode()"
-          [(ngModel)]="documentBookId"
-        >
-          <option [ngValue]="null">-- Chọn sổ văn bản --</option>
-            @for (b of books(); track b.id) {
-              <option [ngValue]="b.id">{{ b.name }}</option>
-            }
-        </select>
+        <app-search-select inputId="documentBookId" name="documentBookId" required [disabled]="isEditMode()" [(ngModel)]="documentBookId" [options]="books() | toOptions:'id':'name'" allowEmpty placeholder="-- Chọn sổ văn bản --"></app-search-select>
       </div>
 
       <div class="form-group">
         <label for="documentTypeId">Loại văn bản <span class="required">*</span></label>
-        <select
-          id="documentTypeId"
-          name="documentTypeId"
-          required
-          [(ngModel)]="documentTypeId"
-        >
-          <option [ngValue]="null">-- Chọn loại văn bản --</option>
-          @for (t of types(); track t.id) {
-            <option [ngValue]="t.id">{{ t.name }} ({{ t.abbreviation }})</option>
-          }
-        </select>
+        <app-search-select inputId="documentTypeId" name="documentTypeId" required [(ngModel)]="documentTypeId" [options]="types() | toOptions:'id':'{name} ({abbreviation})'" allowEmpty placeholder="-- Chọn loại văn bản --"></app-search-select>
       </div>
 
       <div class="form-group">
@@ -63,17 +42,12 @@
 
       <div class="form-group">
         <label for="arrivalDate">Ngày đến</label>
-        <input
-          id="arrivalDate"
-          name="arrivalDate"
-          type="date"
-          [(ngModel)]="arrivalDate"
-        />
+        <app-date-input inputId="arrivalDate" name="arrivalDate" [(ngModel)]="arrivalDate"></app-date-input>
       </div>
 
       <div class="form-group">
         <label for="dueDate">Hạn giải quyết</label>
-        <input id="dueDate" name="dueDate" type="date" [(ngModel)]="dueDate" />
+        <app-date-input inputId="dueDate" name="dueDate" [(ngModel)]="dueDate"></app-date-input>
       </div>
 
       <div class="form-group">
@@ -128,7 +102,7 @@
 
       <div class="form-group">
         <label for="issuedDate">Ngày ký / Ngày ban hành</label>
-        <input id="issuedDate" name="issuedDate" type="date" [(ngModel)]="issuedDate" />
+        <app-date-input inputId="issuedDate" name="issuedDate" [(ngModel)]="issuedDate"></app-date-input>
       </div>
 
       <div class="form-group">
@@ -236,12 +210,7 @@
     <div class="form-grid cols-2">
       <div class="form-group">
         <label for="selectedChiefId">Chánh văn phòng nhận văn bản</label>
-        <select id="selectedChiefId" name="selectedChiefId" [(ngModel)]="selectedChiefId">
-          <option [ngValue]="null">-- Chọn Chánh văn phòng --</option>
-          @for (c of officeChiefs(); track c.id) {
-            <option [ngValue]="c.id">{{ c.fullName }} ({{ c.email }})</option>
-          }
-        </select>
+        <app-search-select inputId="selectedChiefId" name="selectedChiefId" [(ngModel)]="selectedChiefId" [options]="officeChiefs() | toOptions:'id':'{fullName} ({email})'" allowEmpty placeholder="-- Chọn Chánh văn phòng --"></app-search-select>
         <small class="hint">Chọn Chánh văn phòng nếu bạn muốn bấm "Lưu &amp; Chuyển lãnh đạo" luôn</small>
       </div>
 

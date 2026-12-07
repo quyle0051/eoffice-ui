@@ -115,29 +115,28 @@
         <div class="form-row">
           <div class="form-group">
             <label for="deptParent">Phòng ban cha</label>
-            <select id="deptParent" name="parentId" [(ngModel)]="formParentId">
-              <option [ngValue]="null">-- Không có (Phòng ban gốc) --</option>
-              @for (p of parentOptions(); track p.id) {
-                <option [ngValue]="p.id">{{ p.name }}</option>
-              }
-            </select>
+            <app-search-select inputId="deptParent" name="parentId" [(ngModel)]="formParentId" [options]="parentOptions() | toOptions:'id':'name'" allowEmpty placeholder="-- Không có (Phòng ban gốc) --"></app-search-select>
           </div>
 
           <div class="form-group">
             <label for="deptHead">Trưởng phòng</label>
-            <select id="deptHead" name="headId" [(ngModel)]="formHeadId">
-              <option [ngValue]="null">-- Chưa chọn --</option>
-              @for (u of activeUsers(); track u.id) {
-                <option [ngValue]="u.id">{{ u.fullName }} ({{ u.email }})</option>
-              }
-            </select>
+            <app-search-select inputId="deptHead" name="headId" [(ngModel)]="formHeadId" [options]="activeUsers() | toOptions:'id':'{fullName} ({email})'" allowEmpty placeholder="-- Chưa chọn --"></app-search-select>
           </div>
         </div>
 
         <div class="form-group">
           <label>Phó phòng</label>
+          <input
+            type="text"
+            class="list-search"
+            name="deputySearch"
+            placeholder="Tìm theo tên hoặc email..."
+            [ngModel]="deputyKeyword()"
+            (ngModelChange)="deputyKeyword.set($event)"
+            (keydown.enter)="$event.preventDefault()"
+          />
           <div class="checkbox-grid">
-            @for (u of activeUsers(); track u.id) {
+            @for (u of deputyChoices(); track u.id) {
               <label>
                 <input
                   type="checkbox"
@@ -146,14 +145,25 @@
                 />
                 {{ u.fullName }}
               </label>
+            } @empty {
+              <span class="sub-text">Không tìm thấy người phù hợp</span>
             }
           </div>
         </div>
 
         <div class="form-group">
           <label>Văn thư của phòng</label>
+          <input
+            type="text"
+            class="list-search"
+            name="clerkSearch"
+            placeholder="Tìm theo tên hoặc email..."
+            [ngModel]="clerkKeyword()"
+            (ngModelChange)="clerkKeyword.set($event)"
+            (keydown.enter)="$event.preventDefault()"
+          />
           <div class="checkbox-grid">
-            @for (u of activeUsers(); track u.id) {
+            @for (u of clerkChoices(); track u.id) {
               <label>
                 <input
                   type="checkbox"
@@ -162,6 +172,8 @@
                 />
                 {{ u.fullName }}
               </label>
+            } @empty {
+              <span class="sub-text">Không tìm thấy người phù hợp</span>
             }
           </div>
         </div>

@@ -2,6 +2,8 @@ import { Component, OnInit, computed, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { Observable, of, switchMap } from 'rxjs';
+import { DateInput } from '../../shared/date-input/date-input';
+import { SearchSelect, ToOptionsPipe } from '../../shared/search-select/search-select';
 import {
     DispatchOptionsResponse,
     IncomingDocumentRequest,
@@ -19,7 +21,7 @@ import {
 
 @Component({
     selector: 'app-incoming-document-form',
-    imports: [FormsModule, RouterLink],
+    imports: [FormsModule, RouterLink, DateInput, SearchSelect, ToOptionsPipe],
     templateUrl: './incoming-document-form.html',
     styleUrl: './incoming-document-form.css',
 })

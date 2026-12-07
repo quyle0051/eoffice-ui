@@ -17,12 +17,14 @@ interface Tile {
 export class Home {
   user = computed(() => this.authService.user());
 
-  today = new Date().toLocaleDateString('vi-VN', {
-    weekday: 'long',
-    day: 'numeric',
-    month: 'long',
-    year: 'numeric',
-  });
+  /** Ví dụ: "Thứ Bảy, 28/11/2026" (ngày theo dạng dd/MM/yyyy). */
+  today = (() => {
+    const d = new Date();
+    const weekday = d.toLocaleDateString('vi-VN', { weekday: 'long' });
+    const dd = String(d.getDate()).padStart(2, '0');
+    const mm = String(d.getMonth() + 1).padStart(2, '0');
+    return `${weekday}, ${dd}/${mm}/${d.getFullYear()}`;
+  })();
 
   tiles: Tile[] = [
     { title: 'Văn bản đến', desc: 'Xem và xử lý văn bản đến', link: '/documents/incoming' },

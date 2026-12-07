@@ -155,7 +155,7 @@
               </select>
             </td>
             <td>
-              <input type="date" class="cell-input" [(ngModel)]="row.dueDate" />
+              <app-date-input [(ngModel)]="row.dueDate" compact></app-date-input>
             </td>
             <td>
               <input
@@ -318,8 +318,17 @@
       <div class="modal-body">
         <!-- TAB 1: CHỌN PHÒNG BAN (TÍCH CHỌN TRƯỞNG PHÒNG VÀ/HOẶC PHÓ PHÒNG) -->
         @if (supportTab() === 'DEPT') {
+          <input
+            type="text"
+            class="search-input"
+            name="deptSearch"
+            placeholder="Tìm phòng ban, trưởng phòng, phó phòng..."
+            [ngModel]="deptKeyword()"
+            (ngModelChange)="deptKeyword.set($event)"
+            (keydown.enter)="$event.preventDefault()"
+          />
           <div class="picker-list">
-            @for (d of options()?.departments ?? []; track d.id) {
+            @for (d of filteredDepartments(); track d.id) {
               <div class="dept-picker-item">
                 <div class="dept-name">{{ d.name }}</div>
                 <div class="dept-role-options">
@@ -344,14 +353,25 @@
                   </label>
                 </div>
               </div>
+            } @empty {
+              <div class="sub-info" style="padding: 8px">Không tìm thấy phòng ban phù hợp</div>
             }
           </div>
         }
 
         <!-- TAB 2: CHỌN NHÓM CÔNG VIỆC -->
         @if (supportTab() === 'GROUP') {
+          <input
+            type="text"
+            class="search-input"
+            name="groupSearch"
+            placeholder="Tìm nhóm công việc hoặc tên thành viên..."
+            [ngModel]="groupKeyword()"
+            (ngModelChange)="groupKeyword.set($event)"
+            (keydown.enter)="$event.preventDefault()"
+          />
           <div class="picker-list">
-            @for (g of options()?.taskGroups ?? []; track g.id) {
+            @for (g of filteredTaskGroups(); track g.id) {
               <div class="dept-picker-item">
                 <label class="picker-row" style="border: none; padding: 0">
                   <input
@@ -372,6 +392,8 @@
                   </div>
                 }
               </div>
+            } @empty {
+              <div class="sub-info" style="padding: 8px">Không tìm thấy nhóm công việc phù hợp</div>
             }
           </div>
         }

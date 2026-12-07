@@ -4,6 +4,8 @@ import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { Observable, of, switchMap, tap } from 'rxjs';
 import { DocumentBookResponse, DocumentBookService } from '../../services/document-book.service';
 import { DocumentTypeResponse, DocumentTypeService } from '../../services/document-type.service';
+import { DateInput } from '../../shared/date-input/date-input';
+import { SearchSelect, ToOptionsPipe } from '../../shared/search-select/search-select';
 import {
     InternalDocumentRequest,
     InternalDocumentResponse,
@@ -12,7 +14,7 @@ import {
 
 @Component({
     selector: 'app-internal-document-form',
-    imports: [FormsModule, RouterLink],
+    imports: [FormsModule, RouterLink, DateInput, SearchSelect, ToOptionsPipe],
     templateUrl: './internal-document-form.html',
     styleUrl: './internal-document-form.css',
 })

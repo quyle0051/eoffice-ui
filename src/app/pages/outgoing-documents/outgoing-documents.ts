@@ -4,6 +4,8 @@ import { Router, RouterLink } from '@angular/router';
 import { Subject, Subscription, debounceTime, distinctUntilChanged } from 'rxjs';
 import { DocumentBookResponse, DocumentBookService } from '../../services/document-book.service';
 import { DocumentTypeResponse, DocumentTypeService } from '../../services/document-type.service';
+import { DateInput } from '../../shared/date-input/date-input';
+import { SearchSelect, ToOptionsPipe } from '../../shared/search-select/search-select';
 import {
     OutgoingDocumentResponse,
     OutgoingDocumentService,
@@ -11,7 +13,7 @@ import {
 
 @Component({
     selector: 'app-outgoing-documents',
-    imports: [FormsModule, RouterLink],
+    imports: [FormsModule, RouterLink, DateInput, SearchSelect, ToOptionsPipe],
     templateUrl: './outgoing-documents.html',
     styleUrl: './outgoing-documents.css',
 })

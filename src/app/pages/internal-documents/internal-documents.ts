@@ -5,6 +5,8 @@ import { Subject, Subscription, debounceTime, distinctUntilChanged } from 'rxjs'
 import { AuthService } from '../../services/auth.service';
 import { DocumentBookResponse, DocumentBookService } from '../../services/document-book.service';
 import { DocumentTypeResponse, DocumentTypeService } from '../../services/document-type.service';
+import { DateInput } from '../../shared/date-input/date-input';
+import { SearchSelect, ToOptionsPipe } from '../../shared/search-select/search-select';
 import {
     InternalDocumentResponse,
     InternalDocumentService,
@@ -12,7 +14,7 @@ import {
 
 @Component({
     selector: 'app-internal-documents',
-    imports: [FormsModule, RouterLink],
+    imports: [FormsModule, RouterLink, DateInput, SearchSelect, ToOptionsPipe],
     templateUrl: './internal-documents.html',
     styleUrl: './internal-documents.css',
 })

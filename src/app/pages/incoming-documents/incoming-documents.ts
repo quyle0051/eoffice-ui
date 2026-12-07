@@ -1,4 +1,4 @@
-import { Component, OnDestroy, OnInit, signal } from '@angular/core';
+import { Component, OnDestroy, OnInit, signal, computed } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
 import { Subject, Subscription, debounceTime, distinctUntilChanged } from 'rxjs';
@@ -18,6 +18,9 @@ import {
 } from '../../services/document-type.service';
 import { AuthService } from '../../services/auth.service';
 
+import { DateInput } from '../../shared/date-input/date-input';
+import { SearchSelect, ToOptionsPipe } from '../../shared/search-select/search-select';
+import { normalizeText } from '../../shared/text';
 export type WorkflowActionType =
     | 'SUBMIT_CHIEF'
     | 'FORWARD_DIRECTOR'
@@ -26,7 +29,7 @@ export type WorkflowActionType =
 
 @Component({
     selector: 'app-incoming-documents',
-    imports: [FormsModule, RouterLink],
+    imports: [FormsModule, RouterLink, DateInput, SearchSelect, ToOptionsPipe],
     templateUrl: './incoming-documents.html',
     styleUrl: './incoming-documents.css',
 })
@@ -96,6 +99,34 @@ export class IncomingDocuments implements OnInit, OnDestroy {
     wfIncludeDeputy = true;
     wfSelectedGroupIds = new Set<number>();
     wfSelectedUserIds = new Set<number>();
+
+    // Ô tìm kiếm trong hai danh sách tích chọn của chế độ Phân phối (không phân biệt dấu)
+    wfDeptKeyword = signal('');
+    wfUserKeyword = signal('');
+
+    wfFilteredDepartments = computed(() => {
+        const kw = normalizeText(this.wfDeptKeyword().trim());
+        const list = this.dispatchOptions()?.departments ?? [];
+        if (!kw) return list;
+        return list.filter(
+            (d) =>
+                normalizeText(d.name).includes(kw) ||
+                normalizeText(d.headName).includes(kw) ||
+                normalizeText(d.deputyName).includes(kw)
+        );
+    });
+
+    wfFilteredUsers = computed(() => {
+        const kw = normalizeText(this.wfUserKeyword().trim());
+        const list = this.dispatchOptions()?.allUsers ?? [];
+        if (!kw) return list;
+        return list.filter(
+            (u) =>
+                normalizeText(u.fullName).includes(kw) ||
+                normalizeText(u.email).includes(kw) ||
+                normalizeText(u.departmentName).includes(kw)
+        );
+    });
 
     constructor(
         private docService: IncomingDocumentService,
@@ -253,6 +284,8 @@ export class IncomingDocuments implements OnInit, OnDestroy {
         this.wfSelectedDeptIds.clear();
         this.wfSelectedGroupIds.clear();
         this.wfSelectedUserIds.clear();
+        this.wfDeptKeyword.set('');
+        this.wfUserKeyword.set('');
         this.wfIncludeHead = true;
         this.wfIncludeDeputy = true;
         // Nếu chưa tải được danh sách Phòng ban / Nhóm công việc thì gọi lại ngay khi mở Modal

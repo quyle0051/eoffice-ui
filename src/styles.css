@@ -1,8 +1,17 @@
 /* You can add global styles to this file, and also import other style files */
+/* Giao diện sáng: luôn dùng chế độ sáng, không đổi theo chế độ tối của hệ điều hành / trình duyệt
+   (kể cả thanh cuộn, ô chọn, lịch của trình duyệt). */
+:root {
+    color-scheme: light;
+    color-scheme: only light;
+}
+
 html,
 body {
     margin: 0;
     padding: 0;
+    background: #fff;
+    color: #1d2939;
 }
 
 body {
