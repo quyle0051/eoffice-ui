@@ -29,7 +29,7 @@ export class MainLayout implements OnInit {
       .join(', ')
   );
 
-  constructor(private authService: AuthService, private router: Router) {
+  constructor(readonly authService: AuthService, private router: Router) {
     this.router.events
       .pipe(
         filter((e) => e instanceof NavigationEnd),

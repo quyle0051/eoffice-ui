@@ -299,6 +299,12 @@ export class IncomingDocumentService {
         return `${this.api}/${id}/attachment`;
     }
 
+    getReadHistory(id: number) {
+        return this.http.get<{ history: { action: string; actorId: number | null }[] }>(
+            `${this.api}/${id}/detail-view`, { withCredentials: true }
+        );
+    }
+
     getDispatchTask(id: number): Observable<IncomingDispatchRequest | null> {
         return this.http.get<IncomingDispatchRequest | null>(`${this.api}/${id}/dispatch-task`, {
             withCredentials: true,

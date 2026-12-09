@@ -36,6 +36,10 @@ export class Users implements OnInit {
     formPhone = '';
     formPassword = '';
     formDepartmentId: number | null = null;
+    additionalIds: number[] = [];
+    editingAppointments = computed(() =>
+        this.users().find(user => user.id === this.editingId())?.assignments.filter(unit => unit.positions.length) ?? []
+    );
     formStatus: UserStatus = 'ACTIVE';
     formRoles = signal<string[]>([]);
 
@@ -58,7 +62,7 @@ export class Users implements OnInit {
                 normalizeText(u.fullName).includes(kw) ||
                 normalizeText(u.email).includes(kw) ||
                 normalizeText(u.phone).includes(kw) ||
-                normalizeText(u.departmentName).includes(kw)
+                u.assignments.some(a => normalizeText([a.departmentName, ...a.positions].join(" ")).includes(kw))
             );
         });
     });
@@ -136,6 +140,7 @@ export class Users implements OnInit {
         this.formPhone = '';
         this.formPassword = '';
         this.formDepartmentId = null;
+        this.additionalIds = [];
         this.formStatus = 'ACTIVE';
         this.formRoles.set(this.roles().some((r) => r.name === 'STAFF') ? ['STAFF'] : []);
         this.modalError.set('');
@@ -151,6 +156,7 @@ export class Users implements OnInit {
         this.formPhone = u.phone ?? '';
         this.formPassword = '';
         this.formDepartmentId = u.departmentId;
+        this.additionalIds = u.assignments.filter(a => a.additional).map(a => a.departmentId);
         this.formStatus = u.status;
         this.formRoles.set([...u.roles]);
         this.modalError.set('');
@@ -162,6 +168,11 @@ export class Users implements OnInit {
     closeModal() {
         if (this.submitting()) return;
         this.showModal.set(false);
+    }
+
+    toggleDepartment(id: number, event: Event) {
+        const checked = (event.target as HTMLInputElement).checked;
+        this.additionalIds = checked ? [...this.additionalIds, id] : this.additionalIds.filter(value => value !== id);
     }
 
     toggleFormRole(name: string, event: Event) {
@@ -192,7 +203,7 @@ export class Users implements OnInit {
             this.modalError.set('Mật khẩu phải có ít nhất 6 ký tự');
             return;
         }
-        if (this.formRoles().length === 0) {
+        if (isCreate && this.formRoles().length === 0) {
             this.modalError.set('Vui lòng chọn ít nhất một vai trò');
             return;
         }
@@ -203,9 +214,10 @@ export class Users implements OnInit {
             phone: this.formPhone.trim() || null,
             departmentId: this.formDepartmentId ? Number(this.formDepartmentId) : null,
             status: this.formStatus,
-            roles: this.formRoles(),
+            additionalDepartmentIds: this.additionalIds.filter(id => id !== this.formDepartmentId),
         };
         if (isCreate) {
+            payload.roles = this.formRoles();
             payload.password = this.formPassword;
         }
 

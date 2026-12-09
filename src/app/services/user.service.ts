@@ -4,6 +4,14 @@ import { Observable } from 'rxjs';
 
 export type UserStatus = 'ACTIVE' | 'INACTIVE' | 'LOCKED';
 
+export interface DepartmentAssignment {
+    departmentId: number;
+    departmentName: string;
+    primaryUnit: boolean;
+    additional: boolean;
+    positions: string[];
+}
+
 export interface UserResponse {
     id: number;
     fullName: string;
@@ -11,6 +19,7 @@ export interface UserResponse {
     phone: string | null;
     departmentId: number | null;
     departmentName: string | null;
+    assignments: DepartmentAssignment[];
     status: UserStatus;
     roles: string[];
 }
@@ -22,8 +31,9 @@ export interface UserRequest {
     /** Chỉ gửi khi tạo mới */
     password?: string | null;
     departmentId?: number | null;
+    additionalDepartmentIds?: number[];
     status?: UserStatus;
-    roles: string[];
+    roles?: string[];
 }
 
 @Injectable({ providedIn: 'root' })

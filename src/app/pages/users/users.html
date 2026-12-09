@@ -60,7 +60,7 @@
             <th>Họ tên / Email</th>
             <th style="width: 120px">Điện thoại</th>
             <th style="width: 180px">Phòng ban</th>
-            <th>Vai trò</th>
+            <th>Quyền hệ thống</th>
             <th style="width: 130px">Trạng thái</th>
             <th style="width: 270px; text-align: right">Thao tác</th>
           </tr>
@@ -73,7 +73,11 @@
                 <span class="sub-text">{{ u.email }}</span>
               </td>
               <td>{{ u.phone ?? '—' }}</td>
-              <td>{{ u.departmentName ?? '—' }}</td>
+              <td>@for (a of u.assignments; track a.departmentId) {
+                  <div>{{ a.departmentName }}{{ a.primaryUnit ? ' (chính)' : '' }}
+                    @if (a.positions.length) { <small class="sub-text">{{ a.positions.join(', ') }}</small> }
+                  </div>
+                } @empty { — }</td>
               <td>
                 <div class="chip-list">
                   @for (r of u.roles; track r) {
@@ -152,9 +156,9 @@
           </div>
 
           <div class="form-group">
-            <label for="userDepartment">Phòng ban</label>
+            <label for="userDepartment">Phòng ban chính</label>
             <select id="userDepartment" name="departmentId" [(ngModel)]="formDepartmentId">
-              <option [ngValue]="null">-- Chưa thuộc phòng ban --</option>
+              <option [ngValue]="null">-- Chưa chọn phòng ban chính --</option>
               @for (d of departments(); track d.id) {
                 <option [ngValue]="d.id">{{ d.name }}</option>
               }
@@ -190,7 +194,23 @@
         </div>
 
         <div class="form-group">
-          <label>Vai trò <span class="required">*</span></label>
+          <label>Phòng ban kiêm nhiệm</label>
+          <div class="checkbox-grid">
+            @for (d of departments(); track d.id) {
+              @if (d.id !== formDepartmentId) {
+                <label><input type="checkbox" [checked]="additionalIds.includes(d.id)"
+                  (change)="toggleDepartment(d.id, $event)" />{{ d.name }}</label>
+              }
+            }
+          </div>
+          @for (unit of editingAppointments(); track unit.departmentId) {
+            <span>{{ unit.departmentName }} · {{ unit.positions.join(', ') }}</span>
+          }
+          <small class="hint">Chức vụ tại từng đơn vị được cập nhật ở trang <a routerLink="/admin/departments">Phòng ban</a>.</small>
+        </div>
+        @if (!editingId()) {
+        <div class="form-group">
+          <label>Quyền hệ thống <span class="required">*</span></label>
           <div class="checkbox-grid">
             @for (r of roles(); track r.name) {
               <label [title]="r.description">
@@ -205,6 +225,8 @@
           </div>
           <small class="hint">Một người có thể có nhiều vai trò</small>
         </div>
+
+        }
 
         @if (modalError()) {
           <div class="alert-error modal-alert">{{ modalError() }}</div>

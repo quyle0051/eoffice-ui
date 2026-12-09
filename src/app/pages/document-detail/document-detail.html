@@ -1,0 +1,101 @@
+<main class="document-detail">
+  <nav aria-label="Điều hướng"><a [routerLink]="returnToPicker ? '/tasks/new' : list" [state]="returnState">← {{ returnToPicker ? 'Chọn văn bản để giao việc' : title }}</a></nav>
+  @if (error()) { <p role="alert" class="error">{{ error() }}</p> }
+  @if (result(); as data) {
+    @let d = data.document;
+    <header>
+      <div><p class="kind">{{ title }} · {{ d.documentBookName }}</p>
+        <h1>{{ d.subject }}</h1>
+        <p>{{ d.documentTypeName }} · Số, ký hiệu {{ d.codeNumber || '—' }}{{ d.codeNotation }}</p>
+      </div>
+      <div class="summary"><strong class="badge">{{ label(d.status) }}</strong>
+        @if (d.createdByName) { <span>Đăng ký bởi {{ d.createdByName }}</span> }
+        @if (d.createdAt) { <time>{{ d.createdAt | date:'dd/MM/yyyy HH:mm' }}</time> }
+      </div>
+    </header>
+    <div class="actions">
+      @if (kind === 'incoming' && auth.hasAnyRole(['ADMIN','CLERK'])) {
+        @if (d.status === 'APPROVED_WAITING_DISPATCH' || d.status === 'DISPATCHED') {
+          <a [routerLink]="[list, d.id, 'dispatch']">Phân phối</a>
+        }
+        <a [routerLink]="[list, 'new']" [queryParams]="{id: d.id}">Sửa văn bản</a>
+      }
+      @if (kind === 'outgoing' || (kind === 'internal' && d.status === 'REGISTERED' && auth.hasAnyRole(['ADMIN','CLERK']))) {
+        <a [routerLink]="[list,d.id,'edit']">Sửa văn bản</a>
+      }
+      @if (kind !== 'incoming' && auth.hasAnyRole(['ADMIN','CLERK'])) {
+        @if (d.status === 'REGISTERED') { <button [disabled]="busy()" (click)="changeState('issue')">Ban hành</button> }
+        @if (d.status === 'ISSUED') { <button [disabled]="busy()" (click)="changeState('archive')">Lưu trữ</button> }
+      }
+    </div>
+    <details open><summary>Thông tin chính</summary><dl>
+      <dt>Trích yếu</dt><dd>{{ d.subject }}</dd>
+      <dt>Sổ văn bản</dt><dd>{{ d.documentBookName }}</dd>
+      <dt>Loại văn bản</dt><dd>{{ d.documentTypeName }} {{ d.documentTypeAbbreviation }}</dd>
+      @if (kind === 'incoming') {
+        <dt>Số đến / Ngày đến</dt><dd>{{ d.arrivalNumber }} · {{ d.arrivalDate | date:'dd/MM/yyyy' }}</dd>
+        <dt>Số thứ tự trong hồ sơ</dt><dd>{{ d.docOrdinal ?? '—' }}</dd>
+      }
+      <dt>Số, ký hiệu</dt><dd>{{ d.codeNumber || '—' }}{{ d.codeNotation }}</dd>
+      <dt>Đơn vị ban hành</dt><dd>{{ d.organName || '—' }}</dd>
+      <dt>Ngày ban hành</dt><dd>{{ (d.issuedDate | date:'dd/MM/yyyy') || '—' }}</dd>
+      <dt>Người ký</dt><dd>{{ d.signerFullName || '—' }} @if (d.signerPosition) { ({{ d.signerPosition }}) }</dd>
+      <dt>Mức độ khẩn</dt><dd>{{ priority(d.priority) }}</dd>
+      <dt>{{ kind === 'outgoing' ? 'Hạn trả lời' : 'Hạn giải quyết' }}</dt><dd><strong>{{ (d.dueDate | date:'dd/MM/yyyy') || '—' }}</strong></dd>
+    </dl></details>
+    <details open><summary>Thông tin xử lý và nơi nhận</summary><dl>
+      <dt>Trạng thái văn bản</dt><dd>{{ label(d.status) }}</dd>
+      @if (kind === 'incoming') {
+        <dt>Người đang xử lý</dt><dd>{{ d.currentHandlerName || '—' }} {{ d.currentHandlerEmail }}</dd>
+      } @else {
+        <dt>Thời điểm ban hành</dt><dd>{{ d.status === 'REGISTERED' ? '—' : (d.issuedTime | date:'dd/MM/yyyy HH:mm:ss') || '—' }}</dd>
+      }
+      <dt>Nơi nhận</dt><dd>{{ d.toPlaces || d.toOrgansSummary || '—' }}</dd>
+    </dl>
+    @if (kind === 'outgoing') {
+      <div class="scroll"><table><thead><tr><th>Cơ quan nhận</th><th>Mã định danh</th><th>Số bản</th><th>Hình thức gửi</th><th>Trạng thái</th><th>Thời gian gửi</th><th>Ghi chú</th></tr></thead><tbody>
+      @for (r of d.recipients; track $index) {
+        <tr><td>{{ r.organName }}</td><td>{{ r.organId }}</td><td>{{ r.copies }}</td><td>{{ label(r.deliveryMethod) }}</td><td>{{ label(r.deliveryStatus) }}
+          @if (r.id && r.deliveryStatus === 'SENT' && auth.hasAnyRole(['ADMIN','CLERK'])) {
+            <button type="button" [disabled]="busy()" (click)="confirmDelivery(r)">Xác nhận đã nhận</button>
+          }
+        </td><td>{{ (r.sentAt | date:'dd/MM/yyyy HH:mm:ss') || '—' }}</td><td>{{ r.trackingNote || '—' }}</td></tr>
+      } @empty { <tr><td colspan="7">Chưa khai báo cơ quan nhận.</td></tr> }
+      </tbody></table></div>
+    }</details>
+    <details><summary>Thông tin khác</summary><dl>
+      <dt>Ngôn ngữ</dt><dd>{{ d.language || '—' }}</dd><dt>Số trang</dt><dd>{{ d.pageAmount ?? '—' }}</dd>
+      @if (kind !== 'incoming') { <dt>Số bản phát hành</dt><dd>{{ d.issuedAmount ?? '—' }}</dd> }
+      <dt>Ghi chú</dt><dd>{{ d.description || '—' }}</dd>
+    </dl></details>
+    @if (kind === 'incoming') {
+      <details open><summary>Thành viên được phân quyền theo văn bản</summary>
+        <div class="scroll"><table><thead><tr><th>Đơn vị</th><th>Chức trách tại đơn vị</th><th>Thành viên</th><th>Người chuyển gần nhất</th><th>Thời điểm phân phát</th><th>Lần đầu mở đọc</th></tr></thead><tbody>
+        @for (r of readers(); track r.id) {
+          <tr><td>{{ r.department || '—' }}</td><td>{{ r.position || '—' }}</td><td>{{ r.name }}</td><td>{{ r.sender || '—' }}</td><td>{{ (r.sent | date:'dd/MM/yyyy HH:mm:ss') || 'Chưa có bản ghi' }}</td><td>{{ (r.read | date:'dd/MM/yyyy HH:mm:ss') || 'Chưa ghi nhận' }}</td></tr>
+        } @empty { <tr><td colspan="6">Chưa có thành viên được phân công.</td></tr> }
+        </tbody></table></div>
+      </details>
+      <details><summary>Ý kiến chỉ đạo và bút phê</summary><p class="note">{{ d.traceHeaderList || 'Chưa có ý kiến chỉ đạo.' }}</p></details>
+      <details open><summary>Công việc phối hợp xử lý</summary><div class="scroll"><table>
+        <thead><tr><th>Công việc</th><th>Nhóm</th><th>Người chủ trì</th><th>Trạng thái xử lý</th><th>Bắt đầu</th><th>Hạn hoàn thành</th></tr></thead><tbody>
+        @for (t of data.tasks; track t.id) {
+          <tr><td><a [routerLink]="['/tasks', t.id]">{{ t.title }}</a></td><td>{{ t.groupName || '—' }}</td><td>{{ t.assignee }}</td><td>{{ t.status === 'NEW' ? 'Chưa xử lý' : label(t.status) }}</td><td>{{ t.start | date:'dd/MM/yyyy HH:mm' }}</td><td>{{ t.end | date:'dd/MM/yyyy HH:mm' }}</td></tr>
+        } @empty { <tr><td colspan="6">Chưa có công việc được giao.</td></tr> }
+        </tbody></table></div></details>
+    }
+    <details open><summary>Lịch sử gửi, nhận và mở đọc</summary><div class="scroll"><table>
+      <thead><tr><th>Thời điểm</th><th>Hoạt động</th><th>Người thực hiện</th><th>Người / nơi nhận</th><th>Đơn vị · Chức trách</th><th>Nội dung</th></tr></thead><tbody>
+      @for (e of data.history; track e.id) {
+        <tr><td>{{ e.occurredAt | date:'dd/MM/yyyy HH:mm:ss' }}</td><td>{{ label(e.action) }}</td><td>{{ e.actor || '—' }}</td><td>{{ e.recipient || '—' }}</td><td>{{ e.department || '—' }} {{ e.position }}</td><td>{{ e.note || '—' }}</td></tr>
+      } @empty { <tr><td colspan="6">Chưa có bản ghi lịch sử.</td></tr> }
+      </tbody></table></div></details>
+    <section><h2>Tệp đính kèm</h2>
+      @if (attachment(); as url) {
+        <a class="file" [href]="url" target="_blank" rel="noopener">{{ d.attachmentName }}</a>
+        @if (preview(); as pdf) { <iframe [src]="pdf" title="Bản xem trước tài liệu PDF"></iframe> }
+        @else if (previewMessage()) { <p role="status">{{ previewMessage() }}</p> }
+      } @else { <p>Chưa có tệp đính kèm.</p> }
+    </section>
+  } @else if (!error()) { <p role="status">Đang tải chi tiết văn bản…</p> }
+</main>

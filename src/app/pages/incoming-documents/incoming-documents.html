@@ -1,11 +1,11 @@
 <div class="page-header">
-  <h2>Văn bản đến</h2>
+  <h2>{{ pickingForDispatch ? 'Chọn văn bản đến để giao việc' : 'Văn bản đến' }}</h2>
   <div class="breadcrumb">
     <a routerLink="/home">Tổng quan</a>
     <span>/</span>
-    <span>Quản lý văn bản</span>
+    <span>{{ pickingForDispatch ? 'Công việc' : 'Quản lý văn bản' }}</span>
     <span>/</span>
-    <span class="current">Văn bản đến</span>
+    <span class="current">{{ pickingForDispatch ? 'Giao việc' : 'Văn bản đến' }}</span>
   </div>
 </div>
 
@@ -47,11 +47,13 @@
 
   @if (showAdvanced) {
     <div class="filter-grid advanced-grid">
+      @if (!pickingForDispatch) {
       <div class="filter-group">
         <label for="status">Trạng thái xử lý</label>
         <app-search-select inputId="status" name="status" [ngModel]="selectedStatus" (ngModelChange)="selectedStatus = $event; onSearch()" [options]="statusOptions | toOptions:'value':'label'" allowEmpty [emptyValue]="''" placeholder="-- Tất cả --"></app-search-select>
       </div>
 
+      }
       <div class="filter-group">
         <label for="priority">Mức độ khẩn</label>
         <select id="priority" name="priority" [ngModel]="selectedPriority"
@@ -103,12 +105,12 @@
     <div class="left-actions">
       <button type="submit" class="btn-primary">Tìm kiếm</button>
       <button type="button" class="btn-secondary" (click)="resetFilters()">Đặt lại</button>
-      <button type="button" class="btn-secondary" (click)="showAdvanced = !showAdvanced">
+      <button type="button" class="btn-secondary" (click)="showAdvanced = !showAdvanced; listHistory.setAdvanced(showAdvanced)">
         {{ showAdvanced ? 'Thu gọn' : 'Tìm nâng cao' }}
       </button>
     </div>
 
-    <a routerLink="/documents/incoming/new" class="btn-add">+ Thêm văn bản đến</a>
+    @if (!pickingForDispatch) { <a routerLink="/documents/incoming/new" class="btn-add">+ Thêm văn bản đến</a> }
   </div>
 </form>
 
@@ -122,8 +124,8 @@
     <div class="empty-state">Đang tải danh sách văn bản đến...</div>
   } @else if (documents().length === 0) {
     <div class="empty-state">
-      <p class="empty-title">Không tìm thấy văn bản đến nào</p>
-      <p class="empty-hint">Thử thay đổi bộ lọc tìm kiếm hoặc nhấn "+ Thêm văn bản đến" để vào sổ mới.</p>
+      <p class="empty-title">{{ pickingForDispatch ? 'Không có văn bản đã duyệt chờ giao việc' : 'Không tìm thấy văn bản đến nào' }}</p>
+      @if (!pickingForDispatch) { <p class="empty-hint">Thử thay đổi bộ lọc tìm kiếm hoặc nhấn "+ Thêm văn bản đến" để vào sổ mới.</p> }
     </div>
   } @else {
     <div class="table-wrapper">
@@ -148,7 +150,7 @@
               <td>{{ formatCode(doc) }}</td>
               <td class="text-center">{{ formatDate(doc.issuedDate) }}</td>
               <td>
-                <a class="doc-title-link" (click)="viewDetail(doc)">
+                <a class="doc-title-link" [state]="{ documentSearch: listHistory.current }" [routerLink]="['/documents/incoming', doc.id]">
                   {{ doc.documentTypeName }} - {{ doc.subject }}
                 </a>
                 <div class="attachment-line">
@@ -187,10 +189,10 @@
                   }
                   @if (canDispatch(doc)) {
                     <a class="link-btn" [routerLink]="['/documents/incoming', doc.id, 'dispatch']">
-                      Phân phối
+                      {{ pickingForDispatch ? 'Giao việc' : 'Phân phối' }}
                     </a>
                   }
-                  @if (canManageDoc()) {
+                  @if (!pickingForDispatch && canManageDoc()) {
                     <button type="button" class="link-btn" (click)="editDocument(doc)">Sửa</button>
                   }
                   @if (canDeleteDoc(doc)) {
@@ -244,109 +246,6 @@
     </div>
   }
 </div>
-
-<!-- MODAL 1: XEM CHI TIẾT & LỊCH SỬ BÚT PHÊ / CHUYỂN TIẾP -->
-@if (selectedDoc(); as d) {
-  <div class="modal-backdrop" (click)="closeDetail()">
-    <div class="modal-card" (click)="$event.stopPropagation()">
-      <div class="modal-header">
-        <h3>Chi tiết văn bản đến (Số đến: {{ d.arrivalNumber }})</h3>
-        <button type="button" class="close-btn" (click)="closeDetail()">&times;</button>
-      </div>
-
-      <div class="modal-body">
-        <div class="detail-subject">
-          {{ d.subject }}
-          <span class="status-badge" style="margin-left: 8px" [attr.data-status]="d.status || 'NEW'">
-            {{ statusLabel(d.status) }}
-          </span>
-        </div>
-
-        <div class="detail-grid">
-          <div class="detail-item">
-            <span class="detail-label">Sổ văn bản:</span>
-            <span class="detail-val">{{ d.documentBookName }}</span>
-          </div>
-          <div class="detail-item">
-            <span class="detail-label">Loại văn bản:</span>
-            <span class="detail-val">{{ d.documentTypeName }} ({{ d.documentTypeAbbreviation }})</span>
-          </div>
-          <div class="detail-item">
-            <span class="detail-label">Số đến / Ngày đến:</span>
-            <span class="detail-val">{{ d.arrivalNumber }} — {{ formatDate(d.arrivalDate) }}</span>
-          </div>
-          <div class="detail-item">
-            <span class="detail-label">Số / Ký hiệu:</span>
-            <span class="detail-val">{{ d.codeNumber || '—' }} / {{ d.codeNotation || '—' }}</span>
-          </div>
-          <div class="detail-item">
-            <span class="detail-label">Cơ quan ban hành:</span>
-            <span class="detail-val">{{ d.organName || '—' }}</span>
-          </div>
-          <div class="detail-item">
-            <span class="detail-label">Người ký:</span>
-            <span class="detail-val">
-              {{ d.signerFullName || '—' }} {{ d.signerPosition ? '(' + d.signerPosition + ')' : '' }}
-            </span>
-          </div>
-          <div class="detail-item">
-            <span class="detail-label">Nơi nhận / Đơn vị xử lý:</span>
-            <span class="detail-val">{{ d.toPlaces || '—' }}</span>
-          </div>
-          <div class="detail-item">
-            <span class="detail-label">Hạn giải quyết:</span>
-            <span class="detail-val">{{ formatDate(d.dueDate) }}</span>
-          </div>
-        </div>
-
-        @if (d.traceHeaderList) {
-          <div class="detail-block">
-            <div class="detail-label">Nhật ký bút phê &amp; chỉ đạo (TraceHeaderList):</div>
-            <div class="detail-box">{{ d.traceHeaderList }}</div>
-          </div>
-        }
-
-        @if (transferHistory().length > 0) {
-          <div class="detail-block">
-            <div class="detail-label">Chi tiết các lượt chuyển văn bản:</div>
-            <table class="history-table">
-              <thead>
-                <tr>
-                  <th>Bước</th>
-                  <th>Người gửi</th>
-                  <th>Người nhận / Đơn vị</th>
-                  <th>Nội dung ý kiến / Bút phê</th>
-                </tr>
-              </thead>
-              <tbody>
-                @for (h of transferHistory(); track h.id) {
-                  <tr>
-                    <td>{{ stepLabel(h.stepType) }}</td>
-                    <td>{{ h.senderName }}</td>
-                    <td>
-                      <strong>{{ h.receiverName }}</strong>
-                      @if (h.departmentName) {
-                        <div class="sub-text">{{ h.departmentName }}</div>
-                      }
-                      @if (h.taskGroupName) {
-                        <div class="sub-text">Nhóm: {{ h.taskGroupName }}</div>
-                      }
-                    </td>
-                    <td>{{ h.directiveNote || '—' }}</td>
-                  </tr>
-                }
-              </tbody>
-            </table>
-          </div>
-        }
-      </div>
-
-      <div class="modal-footer">
-        <button type="button" class="btn-secondary" (click)="closeDetail()">Đóng</button>
-      </div>
-    </div>
-  </div>
-}
 
 <!-- MODAL 2: THỰC HIỆN CHUYỂN TIẾP / BÚT PHÊ / PHÂN PHỐI -->
 @if (workflowDoc(); as wfDoc) {

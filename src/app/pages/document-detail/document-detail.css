@@ -1,0 +1,184 @@
+:host {
+    display: block;
+    min-width: 0;
+    color: #172d45;
+}
+
+.document-detail {
+    width: 100%;
+    box-sizing: border-box;
+    overflow-wrap: anywhere;
+}
+
+nav {
+    margin-bottom: 18px;
+}
+
+a {
+    color: #175f99;
+}
+
+header {
+    display: flex;
+    justify-content: space-between;
+    gap: 24px;
+    padding: 22px;
+    background: white;
+    border: 1px solid #d6e0ea;
+    border-top: 4px solid #254966;
+}
+
+h1 {
+    margin: 6px 0 12px;
+    font-size: clamp(20px, 2.3vw, 30px);
+    line-height: 1.25;
+}
+
+header p {
+    margin: 0;
+    color: #51677a;
+}
+
+.kind {
+    font-size: .88rem;
+    font-weight: 600;
+}
+
+.summary {
+    display: flex;
+    align-items: flex-end;
+    flex-direction: column;
+    gap: 6px;
+    font-size: .88rem;
+}
+
+.badge {
+    background: #e1f2eb;
+    color: #18593e;
+    border-radius: 4px;
+    padding: 5px 10px;
+}
+
+.actions {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+    margin: 12px 0;
+}
+
+.actions a,
+button {
+    font: inherit;
+    font-size: .9rem;
+    text-decoration: none;
+    color: #204b70;
+    padding: 7px 14px;
+    border: 1px solid #bbcbd8;
+    background: white;
+    border-radius: 4px;
+    cursor: pointer;
+}
+
+details,
+section {
+    margin-top: 10px;
+    border: 1px solid #d5dfe8;
+    border-radius: 5px;
+    background: white;
+    overflow: hidden;
+}
+
+summary,
+h2 {
+    font-size: .98rem;
+    font-weight: 650;
+    padding: 12px 16px;
+    background: #eef3f7;
+}
+
+summary {
+    cursor: pointer;
+}
+
+dl {
+    display: grid;
+    grid-template-columns: minmax(145px, 23%) 1fr;
+    margin: 0;
+}
+
+dt,
+dd,
+th,
+td {
+    padding: 8px 14px;
+    border-top: 1px solid #e1e7ec;
+    text-align: left;
+}
+
+dt,
+th {
+    background: #f6f8fa;
+    color: #42576a;
+}
+
+dd,
+h2 {
+    margin: 0;
+}
+
+dd,
+td,
+.note {
+    white-space: pre-line;
+}
+
+.scroll {
+    overflow-x: auto;
+}
+
+table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: .9rem;
+}
+
+th {
+    white-space: nowrap;
+}
+
+td {
+    vertical-align: top;
+    min-width: 85px;
+}
+
+section p,
+.note,
+.file {
+    display: block;
+    margin: 14px 16px;
+}
+
+iframe {
+    display: block;
+    width: 100%;
+    height: 68vh;
+    border: 0;
+}
+
+.error {
+    color: #a12924;
+}
+
+@media (max-width: 640px) {
+    header {
+        flex-direction: column;
+    }
+
+    .summary {
+        align-items: flex-start;
+    }
+
+    dl {
+        grid-template-columns: 40% 1fr;
+    }
+}

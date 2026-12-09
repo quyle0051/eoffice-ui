@@ -66,6 +66,6 @@ export const ROLE_LABELS: Record<string, string> = {
     OFFICE_CHIEF: 'Chánh văn phòng',
     HEAD: 'Trưởng phòng',
     DEPUTY: 'Phó phòng',
-    CLERK: 'Văn thư',
+    CLERK: 'Văn thư toàn cơ quan',
     STAFF: 'Chuyên viên',
 };

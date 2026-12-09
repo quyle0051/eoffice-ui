@@ -1,3 +1,4 @@
+import { DocumentListHistory } from '../../shared/document-list-history';
 import { Component, OnDestroy, OnInit, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
@@ -23,6 +24,12 @@ export class OutgoingDocuments implements OnInit, OnDestroy {
     types = signal<DocumentTypeResponse[]>([]);
 
     // Bộ lọc tìm kiếm
+    readonly listHistory = new DocumentListHistory(
+        '/documents/outgoing',
+        ['keyword', 'selectedBookId', 'selectedTypeId', 'selectedStatus', 'selectedPriority', 'signer',
+         'fromDate', 'toDate', 'recipient', 'dueFrom', 'dueTo', 'overdueOnly', 'withAttachment'] as const
+    );
+
     keyword = '';
     selectedBookId: number | null = null;
     selectedTypeId: number | null = null;
@@ -59,8 +66,6 @@ export class OutgoingDocuments implements OnInit, OnDestroy {
     totalElements = signal(0);
     totalPages = signal(0);
 
-    // Modal xem chi tiết văn bản đi (16 trường chuẩn)
-    viewingDoc = signal<OutgoingDocumentResponse | null>(null);
 
     constructor(
         private router: Router,
@@ -70,6 +75,7 @@ export class OutgoingDocuments implements OnInit, OnDestroy {
     ) { }
 
     ngOnInit() {
+        this.listHistory.restore(this);
         this.bookService.findAll('OUTGOING').subscribe({ next: (list) => this.books.set(list) });
 
         this.typeService.findAll().subscribe({
@@ -117,6 +123,7 @@ export class OutgoingDocuments implements OnInit, OnDestroy {
     }
 
     loadDocuments() {
+        this.listHistory.save(this);
         this.loading.set(true);
         this.errorMessage.set('');
 
@@ -167,16 +174,6 @@ export class OutgoingDocuments implements OnInit, OnDestroy {
 
     // --- CÁC THAO TÁC NGHIỆP VỤ VĂN BẢN ĐI ---
 
-    openDetail(doc: OutgoingDocumentResponse) {
-        this.outgoingService.findById(doc.id).subscribe({
-            next: (detail) => this.viewingDoc.set(detail),
-            error: () => this.viewingDoc.set(doc),
-        });
-    }
-
-    closeDetail() {
-        this.viewingDoc.set(null);
-    }
 
     editDocument(doc: OutgoingDocumentResponse) {
         this.router.navigate(['/documents/outgoing', doc.id, 'edit']);
@@ -188,11 +185,8 @@ export class OutgoingDocuments implements OnInit, OnDestroy {
             return;
         }
         this.outgoingService.issue(doc.id).subscribe({
-            next: (updated) => {
+            next: () => {
                 this.loadDocuments();
-                if (this.viewingDoc()?.id === doc.id) {
-                    this.viewingDoc.set(updated);
-                }
             },
             error: (err) => {
                 this.errorMessage.set(err.error?.message ?? 'Phát hành văn bản đi thất bại');
@@ -206,11 +200,8 @@ export class OutgoingDocuments implements OnInit, OnDestroy {
             return;
         }
         this.outgoingService.archive(doc.id).subscribe({
-            next: (updated) => {
+            next: () => {
                 this.loadDocuments();
-                if (this.viewingDoc()?.id === doc.id) {
-                    this.viewingDoc.set(updated);
-                }
             },
             error: (err) => {
                 this.errorMessage.set(err.error?.message ?? 'Lưu trữ văn bản đi thất bại');
@@ -224,7 +215,6 @@ export class OutgoingDocuments implements OnInit, OnDestroy {
         }
         this.outgoingService.delete(doc.id).subscribe({
             next: () => {
-                this.closeDetail();
                 this.loadDocuments();
             },
             error: (err) => {

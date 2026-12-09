@@ -1,12 +1,12 @@
-import { Component, OnDestroy, OnInit, signal, computed } from '@angular/core';
+import { DocumentListHistory } from '../../shared/document-list-history';
+import { Component, OnDestroy, OnInit, inject, signal, computed } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { Router, RouterLink } from '@angular/router';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { Subject, Subscription, debounceTime, distinctUntilChanged } from 'rxjs';
 import {
     DispatchOptionsResponse,
     IncomingDocumentResponse,
     IncomingDocumentService,
-    TransferHistoryResponse,
 } from '../../services/incoming-document.service';
 import {
     DocumentBookResponse,
@@ -35,6 +35,8 @@ export type WorkflowActionType =
 })
 export class IncomingDocuments implements OnInit, OnDestroy {
 
+    readonly pickingForDispatch = inject(ActivatedRoute).snapshot.data['pickingForDispatch'] === true;
+
     wfTaskGroupId: number | null = null;
     wfSupervisorId: number | null = null;
     wfSupporterId: number | null = null;
@@ -42,6 +44,12 @@ export class IncomingDocuments implements OnInit, OnDestroy {
     books = signal<DocumentBookResponse[]>([]);
     types = signal<DocumentTypeResponse[]>([]);
     dispatchOptions = signal<DispatchOptionsResponse | null>(null);
+
+    readonly listHistory = new DocumentListHistory(
+        this.pickingForDispatch ? '/tasks/new' : '/documents/incoming',
+        ['keyword', 'selectedBookId', 'selectedTypeId', 'selectedStatus', 'selectedPriority', 'signer',
+         'arrivalFrom', 'arrivalTo', 'organ', 'dueFrom', 'dueTo', 'overdueOnly', 'withAttachment'] as const
+    );
 
     keyword = '';
     selectedBookId: number | null = null;
@@ -82,9 +90,6 @@ export class IncomingDocuments implements OnInit, OnDestroy {
     loading = signal(false);
     pageError = signal('');
 
-    // Modal Xem chi tiết + Lịch sử luồng
-    selectedDoc = signal<IncomingDocumentResponse | null>(null);
-    transferHistory = signal<TransferHistoryResponse[]>([]);
 
     // Modal Chuyển tiếp / Bút phê / Phân phối
     workflowDoc = signal<IncomingDocumentResponse | null>(null);
@@ -137,6 +142,7 @@ export class IncomingDocuments implements OnInit, OnDestroy {
     ) { }
 
     ngOnInit() {
+        this.listHistory.restore(this);
         this.loadFilterMetadata();
         this.loadDocuments();
         this.keywordSub = this.keyword$
@@ -163,6 +169,7 @@ export class IncomingDocuments implements OnInit, OnDestroy {
     }
 
     loadDocuments() {
+        this.listHistory.save(this);
         this.loading.set(true);
         this.pageError.set('');
 
@@ -174,7 +181,7 @@ export class IncomingDocuments implements OnInit, OnDestroy {
                 documentTypeId: this.selectedTypeId,
                 arrivalFrom: this.arrivalFrom || undefined,
                 arrivalTo: this.arrivalTo || undefined,
-                status: this.selectedStatus || undefined,
+                status: this.pickingForDispatch ? 'APPROVED_WAITING_DISPATCH' : this.selectedStatus || undefined,
                 priority: this.selectedPriority,
                 signer: this.signer || undefined,
                 organ: this.organ || undefined,
@@ -238,18 +245,6 @@ export class IncomingDocuments implements OnInit, OnDestroy {
         this.loadDocuments();
     }
 
-    viewDetail(doc: IncomingDocumentResponse) {
-        this.selectedDoc.set(doc);
-        this.transferHistory.set([]);
-        this.docService.getHistory(doc.id).subscribe({
-            next: (history) => this.transferHistory.set(history),
-        });
-    }
-
-    closeDetail() {
-        this.selectedDoc.set(null);
-        this.transferHistory.set([]);
-    }
 
     editDocument(doc: IncomingDocumentResponse) {
         this.router.navigate(['/documents/incoming/new'], {
@@ -265,7 +260,6 @@ export class IncomingDocuments implements OnInit, OnDestroy {
 
         this.docService.delete(doc.id).subscribe({
             next: () => {
-                if (this.selectedDoc()?.id === doc.id) this.closeDetail();
                 this.loadDocuments();
             },
             error: (err) => {

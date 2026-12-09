@@ -16,7 +16,8 @@
   <div class="alert-success">{{ pageSuccess() }}</div>
 }
 
-<h3 class="section-title" style="margin-top: 0">Các vai trò trong hệ thống</h3>
+<h3 class="section-title" style="margin-top: 0">Quyền hệ thống</h3>
+<p>Trưởng phòng, phó phòng và văn thư đơn vị được phân công tại trang <a routerLink="/admin/departments">Phòng ban</a>.</p>
 <div class="card">
   <div class="table-wrapper">
     <table class="data-table">
@@ -42,7 +43,7 @@
   </div>
 </div>
 
-<h3 class="section-title">Gán vai trò cho người dùng</h3>
+<h3 class="section-title">Gán quyền hệ thống cho người dùng</h3>
 <div class="toolbar">
   <div class="toolbar-left">
     <input
@@ -79,7 +80,12 @@
             <tr [class.dirty]="dirty(u)">
               <td>
                 <span class="font-semibold">{{ u.fullName }}</span>
-                <span class="sub-text">{{ u.email }}{{ u.departmentName ? ' · ' + u.departmentName : '' }}</span>
+                <span class="sub-text">{{ u.email }}</span>
+                @for (a of u.assignments; track a.departmentId) {
+                  <div>{{ a.departmentName }}{{ a.primaryUnit ? ' (chính)' : '' }}
+                    @if (a.positions.length) { <small class="sub-text">{{ a.positions.join(', ') }}</small> }
+                  </div>
+                } @empty { — }
               </td>
               @for (r of roles(); track r.name) {
                 <td>

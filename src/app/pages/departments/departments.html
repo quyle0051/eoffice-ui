@@ -45,7 +45,8 @@
             <th style="width: 180px">Phòng ban cha</th>
             <th style="width: 170px">Trưởng phòng</th>
             <th>Phó phòng</th>
-            <th>Văn thư</th>
+            <th>Văn thư đơn vị</th>
+            <th>Thành viên</th>
             <th style="width: 150px; text-align: right">Thao tác</th>
           </tr>
         </thead>
@@ -64,6 +65,11 @@
               <td>{{ d.head?.fullName ?? '—' }}</td>
               <td>{{ d.deputies.length ? names(d.deputies) : '—' }}</td>
               <td>{{ d.clerks.length ? names(d.clerks) : '—' }}</td>
+              <td>
+                @if (membersByDepartment().get(d.id); as members) {
+                  <details><summary>{{ members.length }} người</summary>{{ members.join(', ') }}</details>
+                } @else { — }
+              </td>
               <td class="actions">
                 <button type="button" class="btn-action edit" (click)="openEditModal(d)">Sửa</button>
                 <button type="button" class="btn-action delete" (click)="remove(d)">Xóa</button>
@@ -141,6 +147,7 @@
                 <input
                   type="checkbox"
                   [checked]="formDeputyIds().includes(u.id)"
+                  [disabled]="u.id === formHeadId && !formDeputyIds().includes(u.id)"
                   (change)="toggleId('deputy', u.id, $event)"
                 />
                 {{ u.fullName }}

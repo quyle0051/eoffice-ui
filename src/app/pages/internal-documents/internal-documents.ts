@@ -1,3 +1,4 @@
+import { DocumentListHistory } from '../../shared/document-list-history';
 import { Component, OnDestroy, OnInit, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
@@ -24,6 +25,12 @@ export class InternalDocuments implements OnInit, OnDestroy {
     types = signal<DocumentTypeResponse[]>([]);
 
     // Bộ lọc tìm kiếm
+    readonly listHistory = new DocumentListHistory(
+        '/documents/internal',
+        ['keyword', 'selectedBookId', 'selectedTypeId', 'selectedStatus', 'selectedPriority', 'signer',
+         'fromDate', 'toDate', 'dueFrom', 'dueTo', 'overdueOnly', 'withAttachment'] as const
+    );
+
     keyword = '';
     selectedBookId: number | null = null;
     selectedTypeId: number | null = null;
@@ -59,8 +66,6 @@ export class InternalDocuments implements OnInit, OnDestroy {
     totalElements = signal(0);
     totalPages = signal(0);
 
-    // Hộp thoại xem chi tiết
-    viewingDoc = signal<InternalDocumentResponse | null>(null);
 
     constructor(
         private router: Router,
@@ -71,6 +76,7 @@ export class InternalDocuments implements OnInit, OnDestroy {
     ) { }
 
     ngOnInit() {
+        this.listHistory.restore(this);
         this.bookService.findAll('INTERNAL').subscribe({ next: (list) => this.books.set(list) });
         this.typeService.findAll().subscribe({ next: (list) => this.types.set(list) });
 
@@ -115,6 +121,7 @@ export class InternalDocuments implements OnInit, OnDestroy {
     }
 
     loadDocuments() {
+        this.listHistory.save(this);
         this.loading.set(true);
         this.errorMessage.set('');
 
@@ -170,16 +177,6 @@ export class InternalDocuments implements OnInit, OnDestroy {
 
     // --- THAO TÁC NGHIỆP VỤ ---
 
-    openDetail(doc: InternalDocumentResponse) {
-        this.docService.findById(doc.id).subscribe({
-            next: (detail) => this.viewingDoc.set(detail),
-            error: () => this.viewingDoc.set(doc),
-        });
-    }
-
-    closeDetail() {
-        this.viewingDoc.set(null);
-    }
 
     editDocument(doc: InternalDocumentResponse) {
         this.router.navigate(['/documents/internal', doc.id, 'edit']);
@@ -190,11 +187,8 @@ export class InternalDocuments implements OnInit, OnDestroy {
             return;
         }
         this.docService.issue(doc.id).subscribe({
-            next: (updated) => {
+            next: () => {
                 this.loadDocuments();
-                if (this.viewingDoc()?.id === doc.id) {
-                    this.viewingDoc.set(updated);
-                }
             },
             error: (err) => {
                 this.errorMessage.set(err.error?.message ?? 'Ban hành văn bản nội bộ thất bại');
@@ -207,11 +201,8 @@ export class InternalDocuments implements OnInit, OnDestroy {
             return;
         }
         this.docService.archive(doc.id).subscribe({
-            next: (updated) => {
+            next: () => {
                 this.loadDocuments();
-                if (this.viewingDoc()?.id === doc.id) {
-                    this.viewingDoc.set(updated);
-                }
             },
             error: (err) => {
                 this.errorMessage.set(err.error?.message ?? 'Lưu trữ văn bản nội bộ thất bại');
@@ -225,7 +216,6 @@ export class InternalDocuments implements OnInit, OnDestroy {
         }
         this.docService.delete(doc.id).subscribe({
             next: () => {
-                this.closeDetail();
                 this.loadDocuments();
             },
             error: (err) => {

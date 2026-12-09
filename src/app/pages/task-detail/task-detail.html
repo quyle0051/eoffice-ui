@@ -106,7 +106,9 @@
           <tr>
             <th>Văn bản đến liên quan</th>
             <td colspan="3">
-              Số đến <strong>{{ t.incomingArrivalNumber }}</strong> — {{ t.incomingSubject }}
+              <a class="link-inline" [routerLink]="['/documents/incoming', t.incomingDocumentId]">
+                Số đến <strong>{{ t.incomingArrivalNumber }}</strong> — {{ t.incomingSubject }}
+              </a>
               @if (t.incomingAttachmentName) {
                 <span style="margin-left: 12px">
                   | File văn bản:

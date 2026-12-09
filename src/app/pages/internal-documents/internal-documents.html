@@ -98,7 +98,7 @@
     <div class="left-actions">
       <button type="submit" class="btn-primary">Tìm kiếm</button>
       <button type="button" class="btn-secondary" (click)="resetFilters()">Đặt lại</button>
-      <button type="button" class="btn-secondary" (click)="showAdvanced = !showAdvanced">
+      <button type="button" class="btn-secondary" (click)="showAdvanced = !showAdvanced; listHistory.setAdvanced(showAdvanced)">
         {{ showAdvanced ? 'Thu gọn' : 'Tìm nâng cao' }}
       </button>
     </div>
@@ -158,7 +158,7 @@
                 }
               </td>
               <td>
-                <a class="doc-title-link" (click)="openDetail(d)">
+                <a class="doc-title-link" [state]="{ documentSearch: listHistory.current }" [routerLink]="['/documents/internal', d.id]">
                   {{ d.documentTypeName }} - {{ d.subject }}
                 </a>
                 <div class="attachment-line">
@@ -236,107 +236,3 @@
     </div>
   }
 </div>
-
-<!-- HỘP THOẠI: XEM CHI TIẾT VĂN BẢN NỘI BỘ -->
-@if (viewingDoc(); as v) {
-  <div class="modal-backdrop" (click)="closeDetail()">
-    <div class="modal-card" (click)="$event.stopPropagation()">
-      <div class="modal-header">
-        <h3>Chi tiết văn bản nội bộ: {{ v.codeNumber }}{{ v.codeNotation }}</h3>
-        <button type="button" class="close-btn" (click)="closeDetail()">&times;</button>
-      </div>
-
-      <div class="modal-body">
-        <div class="detail-subject">
-          {{ v.subject }}
-          <span class="status-badge" style="margin-left: 8px" [attr.data-status]="v.status">
-            {{ statusLabel(v.status) }}
-          </span>
-        </div>
-
-        <div class="detail-grid">
-          <div class="detail-item">
-            <span class="detail-label">Sổ văn bản:</span>
-            <span class="detail-val">{{ v.documentBookName }}</span>
-          </div>
-          <div class="detail-item">
-            <span class="detail-label">Loại văn bản:</span>
-            <span class="detail-val">{{ v.documentTypeName }}</span>
-          </div>
-          <div class="detail-item">
-            <span class="detail-label">Số / Ký hiệu:</span>
-            <span class="detail-val">{{ v.codeNumber }}{{ v.codeNotation }}</span>
-          </div>
-          <div class="detail-item">
-            <span class="detail-label">Ngày ban hành:</span>
-            <span class="detail-val">{{ formatDate(v.issuedDate) }}</span>
-          </div>
-          <div class="detail-item">
-            <span class="detail-label">Cơ quan ban hành:</span>
-            <span class="detail-val">{{ v.organName }}</span>
-          </div>
-          <div class="detail-item">
-            <span class="detail-label">Nơi nhận:</span>
-            <span class="detail-val">{{ v.toPlaces || v.organName }} (nội bộ)</span>
-          </div>
-          <div class="detail-item">
-            <span class="detail-label">Người ký:</span>
-            <span class="detail-val">
-              {{ v.signerFullName || '—' }} {{ v.signerPosition ? '(' + v.signerPosition + ')' : '' }}
-            </span>
-          </div>
-          <div class="detail-item">
-            <span class="detail-label">Ngôn ngữ / Số trang:</span>
-            <span class="detail-val">{{ v.language || '—' }} ({{ v.pageAmount }} trang)</span>
-          </div>
-          <div class="detail-item">
-            <span class="detail-label">Mức độ khẩn:</span>
-            <span class="detail-val">{{ priorityLabel(v.priority) }}</span>
-          </div>
-          <div class="detail-item">
-            <span class="detail-label">Số bản phát hành:</span>
-            <span class="detail-val">{{ v.issuedAmount }} bản</span>
-          </div>
-          <div class="detail-item">
-            <span class="detail-label">Hạn xử lý:</span>
-            <span class="detail-val">{{ formatDate(v.dueDate) }}</span>
-          </div>
-          <div class="detail-item">
-            <span class="detail-label">Thời gian ban hành:</span>
-            <span class="detail-val">{{ v.issuedTime ? formatDateTime(v.issuedTime) : '—' }}</span>
-          </div>
-          <div class="detail-item">
-            <span class="detail-label">Người đăng ký:</span>
-            <span class="detail-val">{{ v.createdByName || '—' }}</span>
-          </div>
-          <div class="detail-item">
-            <span class="detail-label">Ghi chú:</span>
-            <span class="detail-val">{{ v.description || '—' }}</span>
-          </div>
-        </div>
-
-        <div class="detail-block">
-          <div class="detail-label">Tệp văn bản đính kèm:</div>
-          @if (v.attachmentName) {
-            <a class="attachment-link" [href]="docService.getAttachmentUrl(v.id)" target="_blank">
-              &#128206; {{ v.attachmentName }} (bấm để mở xem hoặc tải về)
-            </a>
-          } @else {
-            <span class="text-muted">Chưa có tệp đính kèm</span>
-          }
-        </div>
-      </div>
-
-      <div class="modal-footer">
-        @if (canManage() && v.status === 'REGISTERED') {
-          <button type="button" class="btn-primary" (click)="issueDocument(v)">Ban hành văn bản</button>
-          <button type="button" class="btn-secondary" (click)="editDocument(v)">Sửa thông tin</button>
-        }
-        @if (canManage() && v.status === 'ISSUED') {
-          <button type="button" class="btn-primary" (click)="archiveDocument(v)">Lưu trữ văn bản</button>
-        }
-        <button type="button" class="btn-secondary" (click)="closeDetail()">Đóng</button>
-      </div>
-    </div>
-  </div>
-}

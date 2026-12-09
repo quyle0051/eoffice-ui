@@ -1,3 +1,4 @@
+import { DocumentDetail } from './pages/document-detail/document-detail';
 import { Routes } from '@angular/router';
 import { Login } from './pages/login/login';
 import { Home } from './pages/home/home';
@@ -48,11 +49,14 @@ export const routes: Routes = [
             { path: 'documents/internal', component: InternalDocuments },
             { path: 'documents/internal/new', component: InternalDocumentForm, canActivate: [roleGuard], data: { roles: CLERK_ROLES } },
             { path: 'documents/internal/:id/edit', component: InternalDocumentForm, canActivate: [roleGuard], data: { roles: CLERK_ROLES } },
+            { path: 'documents/incoming/:id', component: DocumentDetail, data: { kind: 'incoming' } },
+            { path: 'documents/outgoing/:id', component: DocumentDetail, data: { kind: 'outgoing' } },
+            { path: 'documents/internal/:id', component: DocumentDetail, data: { kind: 'internal' } },
             todo('case-files', 'Hồ sơ lưu trữ', 'Quản lý văn bản'),
 
 
             // Công việc
-            todo('tasks/new', 'Giao việc', 'Công việc'),
+            { path: 'tasks/new', component: IncomingDocuments, canActivate: [roleGuard], data: { roles: CLERK_ROLES, pickingForDispatch: true } },
             { path: 'tasks/assigned', component: TaskList },
             { path: 'tasks/supported', component: TaskList },
             { path: 'tasks/supervised', component: TaskList },

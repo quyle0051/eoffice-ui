@@ -10,13 +10,15 @@ import {
     TaskGroupOption,
     UserOption,
 } from '../../services/incoming-document.service';
-import { forkJoin } from 'rxjs';
+import { catchError, forkJoin, fromEvent, map, of, startWith, switchMap } from 'rxjs';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 
 import { DateInput } from '../../shared/date-input/date-input';
 import { normalizeText } from '../../shared/text';
 export interface DeptRoleSelection {
     head: boolean;
     deputy: boolean;
+    clerk: boolean;
 }
 
 export type PickerType = 'MAIN' | 'SUPERVISOR' | 'SUPPORT' | null;
@@ -30,7 +32,7 @@ export interface DispatchTableRow {
     priority: string;
     dueDate: string;
     note: string;
-    status: string;
+    status?: string;
     // Danh sách user thực tế nằm trong dòng này (để bấm Xem thành viên nhóm/phòng ban)
     members: { id: number; fullName: string; email: string; positionNote: string }[];
     expanded: boolean;
@@ -81,7 +83,8 @@ export class IncomingDocumentDispatch implements OnInit {
             (d) =>
                 normalizeText(d.name).includes(kw) ||
                 normalizeText(d.headName).includes(kw) ||
-                normalizeText(d.deputyName).includes(kw)
+                normalizeText(d.deputyName).includes(kw) ||
+                d.clerks?.some(c => normalizeText(c.fullName).includes(kw))
         );
     });
 
@@ -131,7 +134,34 @@ export class IncomingDocumentDispatch implements OnInit {
         private route: ActivatedRoute,
         private router: Router,
         private docService: IncomingDocumentService
-    ) { }
+    ) {
+        fromEvent(window, 'focus').pipe(
+            startWith(null),
+            switchMap(() => this.docService.getReadHistory(Number(this.route.snapshot.paramMap.get('id'))).pipe(
+                map(({ history }) => new Set(history.flatMap(event =>
+                    event.action === 'READ' && event.actorId != null ? [event.actorId] : []))),
+                catchError(() => of(null))
+            )),
+            takeUntilDestroyed()
+        ).subscribe(ids => this.readerIds.set(ids));
+    }
+
+    readonly readerIds = signal<Set<number> | null | undefined>(undefined);
+
+    readStatus(ids: number[]): string {
+        const readers = this.readerIds();
+        if (readers === undefined) return 'Đang tải…';
+        if (readers === null) return 'Chưa tải được';
+        const members = [...new Set(ids)];
+        if (!members.length) return 'Chưa có người nhận';
+        const seen = members.filter(id => readers.has(id)).length;
+        if (!seen) return 'Chưa xem';
+        return seen === members.length ? 'Đã xem' : `Đã xem ${seen}/${members.length}`;
+    }
+
+    rowReadStatus(row: DispatchTableRow): string {
+        return this.readStatus(row.members.map(member => member.id));
+    }
 
     ngOnInit() {
         const id = Number(this.route.snapshot.paramMap.get('id'));
@@ -172,7 +202,6 @@ export class IncomingDocumentDispatch implements OnInit {
                 priority: r.priorityLabel || 'Bình thường',
                 dueDate: r.dueDate || this.doc()?.dueDate || '',
                 note: r.note || '',
-                status: r.status || 'Chưa xem',
                 members: r.members ?? [],
                 expanded: false,
                 groupId: r.groupId,
@@ -189,9 +218,10 @@ export class IncomingDocumentDispatch implements OnInit {
                     const deptId = Number(row.key.replace('SPT_DEPT_', ''));
                     const dept = opts.departments.find((d) => d.id === deptId);
                     if (dept) {
-                        const hasHead = row.members.some((m) => m.id === dept.headId);
-                        const hasDeputy = row.members.some((m) => m.id === dept.deputyId);
-                        deptMap.set(deptId, { head: hasHead, deputy: hasDeputy });
+                        const hasHead = row.members.some((m) => m.positionNote === 'Trưởng phòng' || (!m.positionNote && m.id === dept.headId));
+                        const hasDeputy = row.members.some((m) => m.positionNote === 'Phó phòng' || (!m.positionNote && m.id === dept.deputyId));
+                        const hasClerk = row.members.some(m => m.positionNote === 'Văn thư đơn vị');
+                        deptMap.set(deptId, { head: hasHead, deputy: hasDeputy, clerk: hasClerk });
                     }
                 } else if (row.key.startsWith('SPT_GRP_')) {
                     const gid = Number(row.key.replace('SPT_GRP_', ''));
@@ -249,7 +279,6 @@ export class IncomingDocumentDispatch implements OnInit {
             priority: 'Bình thường',
             dueDate: this.doc()?.dueDate ?? '',
             note: '',
-            status: 'Chưa xem',
             members: [
                 {
                     id: user.id,
@@ -291,7 +320,6 @@ export class IncomingDocumentDispatch implements OnInit {
                     priority: 'Bình thường',
                     dueDate: this.doc()?.dueDate ?? '',
                     note: '',
-                    status: 'Chưa xem',
                     members: [
                         {
                             id: u.id,
@@ -313,15 +341,15 @@ export class IncomingDocumentDispatch implements OnInit {
     }
 
     //Xử lý chọn trong Popup Phòng ban / Nhóm công việc / Người hỗ trợ
-    isDeptRoleChecked(deptId: number, which: 'head' | 'deputy'): boolean {
+    isDeptRoleChecked(deptId: number, which: 'head' | 'deputy' | 'clerk'): boolean {
         return this.tempSupportDeptRoles().get(deptId)?.[which] ?? false;
     }
 
-    toggleDeptRole(dept: DepartmentOption, which: 'head' | 'deputy', checked: boolean) {
+    toggleDeptRole(dept: DepartmentOption, which: 'head' | 'deputy' | 'clerk', checked: boolean) {
         const map = new Map(this.tempSupportDeptRoles());
-        const cur = map.get(dept.id) ?? { head: false, deputy: false };
+        const cur = map.get(dept.id) ?? { head: false, deputy: false, clerk: false };
         cur[which] = checked;
-        if (!cur.head && !cur.deputy) {
+        if (!cur.head && !cur.deputy && !cur.clerk) {
             map.delete(dept.id);
         } else {
             map.set(dept.id, cur);
@@ -378,6 +406,11 @@ export class IncomingDocumentDispatch implements OnInit {
                 }
             }
 
+            if (roleCfg.clerk) {
+                for (const clerk of dept.clerks ?? []) {
+                    members.push({ id: clerk.id, fullName: clerk.fullName, email: clerk.email, positionNote: 'Văn thư đơn vị' });
+                }
+            }
             if (members.length > 0) {
                 supportRows.push({
                     key: `SPT_DEPT_${dept.id}`,
@@ -388,7 +421,6 @@ export class IncomingDocumentDispatch implements OnInit {
                     priority: 'Bình thường',
                     dueDate: this.doc()?.dueDate ?? '',
                     note: '',
-                    status: 'Chưa xem',
                     members,
                     expanded: false,
                 });
@@ -416,7 +448,6 @@ export class IncomingDocumentDispatch implements OnInit {
                 priority: 'Bình thường',
                 dueDate: this.doc()?.dueDate ?? '',
                 note: '',
-                status: 'Chưa xem',
                 members,
                 expanded: false,
                 groupId: grp.id,
@@ -437,7 +468,6 @@ export class IncomingDocumentDispatch implements OnInit {
                 priority: 'Bình thường',
                 dueDate: this.doc()?.dueDate ?? '',
                 note: '',
-                status: 'Chưa xem',
                 members: [
                     {
                         id: usr.id,
@@ -526,7 +556,6 @@ export class IncomingDocumentDispatch implements OnInit {
                 priorityLabel: r.priority,
                 dueDate: r.dueDate || null,
                 note: r.note,
-                status: r.status,
                 groupId: r.groupId,
                 members: r.members,
             })),

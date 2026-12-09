@@ -1,0 +1,151 @@
+import { Component, computed, effect, inject, signal } from '@angular/core';
+import { DatePipe } from '@angular/common';
+import { HttpClient, HttpErrorResponse } from '@angular/common/http';
+import { ActivatedRoute, RouterLink } from '@angular/router';
+import { DomSanitizer, SafeResourceUrl } from '@angular/platform-browser';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { Observable, EMPTY, catchError, switchMap } from 'rxjs';
+import { AuthService } from '../../services/auth.service';
+import { IncomingDocumentResponse } from '../../services/incoming-document.service';
+import { InternalDocumentResponse } from '../../services/internal-document.service';
+import { OutgoingDocumentResponse, OutgoingDocumentService, OutgoingRecipientItem } from '../../services/outgoing-document.service';
+
+type Kind = 'incoming' | 'outgoing' | 'internal';
+type DocumentFields = IncomingDocumentResponse & Partial<Omit<InternalDocumentResponse, keyof IncomingDocumentResponse>>
+    & Partial<Omit<OutgoingDocumentResponse, keyof IncomingDocumentResponse | keyof InternalDocumentResponse>>;
+interface Member { id: number; name: string; department: string | null; position: string }
+interface Activity {
+    id: number; action: string; actor: string; actorId: number; recipient: string | null;
+    recipientId: number | null; department: string | null; position: string; note: string; occurredAt: string;
+}
+interface Work { id: number; title: string; assignee: string; groupName: string; status: string; start: string; end: string }
+interface Detail { document: Partial<DocumentFields> & {id: number; subject: string}; participants: Member[]; tasks: Work[]; history: Activity[] }
+
+const names: Record<Kind, string> = { incoming: 'Văn bản đến', outgoing: 'Văn bản đi', internal: 'Văn bản nội bộ' };
+const labels: Record<string, string> = {
+    NEW: 'Mới vào sổ', WAITING_OFFICE_CHIEF: 'Chờ Chánh văn phòng', WAITING_DIRECTOR: 'Chờ Giám đốc duyệt',
+    APPROVED_WAITING_DISPATCH: 'Đã duyệt, chờ phân phối', DISPATCHED: 'Đã chuyển xử lý', COMPLETED: 'Đã hoàn thành',
+    REGISTERED: 'Đã đăng ký', ISSUED: 'Đã ban hành', ARCHIVED: 'Đã lưu trữ', APPROVED: 'Bút phê',
+    READ: 'Mở đọc lần đầu', DELIVERED: 'Chuyển đến người nhận', DELIVERY_SENT: 'Gửi văn bản', DELIVERY_RECEIVED: 'Xác nhận đã nhận',
+    DELIVERY_FAILED: 'Gửi thất bại', SENT: 'Đã gửi', RECEIVED: 'Đã nhận', FAILED: 'Gửi thất bại', PENDING: 'Chờ gửi',
+    TRUC_LIEN_THONG: 'Trục liên thông', EMAIL: 'Email công vụ', BUU_DIEN: 'Bưu điện', TRUC_TIEP: 'Trực tiếp',
+    IN_PROGRESS: 'Đang xử lý', OVERDUE: 'Quá hạn',
+};
+
+@Component({
+    selector: 'app-document-detail', imports: [RouterLink, DatePipe],
+    templateUrl: './document-detail.html', styleUrl: './document-detail.css',
+})
+export class DocumentDetail {
+    private readonly route = inject(ActivatedRoute);
+    private readonly http = inject(HttpClient);
+    private readonly sanitizer = inject(DomSanitizer);
+    private readonly outgoing = inject(OutgoingDocumentService);
+    protected readonly auth = inject(AuthService);
+    readonly kind: Kind = this.route.snapshot.data['kind'];
+    readonly title = names[this.kind];
+    readonly list = '/documents/' + this.kind;
+    readonly returnState = { documentSearch: history.state?.documentSearch };
+    readonly returnToPicker = this.kind === 'incoming' && this.returnState.documentSearch?.path === '/tasks/new';
+    readonly result = signal<Detail | null>(null);
+    readonly error = signal('');
+    readonly busy = signal(false);
+    readonly attachment = computed(() => {
+        const doc = this.result()?.document;
+        return doc?.attachmentName ? '/api/' + this.kind + '-documents/' + doc.id + '/attachment' : null;
+    });
+    readonly preview = signal<SafeResourceUrl | null>(null);
+    readonly previewMessage = signal('');
+    private readonly pdfAttachment = computed(() =>
+        this.result()?.document.attachmentName?.trim().toLowerCase().endsWith('.pdf') ? this.attachment() : null
+    );
+    readonly readers = computed(() => {
+        const data = this.result();
+        if (!data) return [];
+        const sent = new Map<number, Activity>();
+        const read = new Map<number, Activity>();
+        for (const event of data.history) {
+            if (event.action === 'DELIVERED' && event.recipientId && !sent.has(event.recipientId)) sent.set(event.recipientId, event);
+            if (event.action === 'READ' && !read.has(event.actorId)) read.set(event.actorId, event);
+        }
+        return data.participants.map(person => {
+            const delivery = sent.get(person.id);
+            const opened = read.get(person.id);
+            return { ...person, sent: delivery?.occurredAt, sender: delivery?.actor,
+                read: opened?.occurredAt ?? null };
+        });
+    });
+
+    constructor() {
+        effect(onCleanup => {
+            const url = this.pdfAttachment();
+            this.preview.set(null);
+            this.previewMessage.set(url ? 'Đang tải bản xem PDF…' : '');
+            if (!url) return;
+
+            let objectUrl: string | undefined;
+            const request = this.http.get(url, { responseType: 'blob', withCredentials: true }).pipe(
+                switchMap(async blob => {
+                    if (await blob.slice(0, 5).text() !== '%PDF-') throw new Error('Invalid PDF');
+                    return blob;
+                })
+            ).subscribe({
+                next: blob => {
+                    objectUrl = URL.createObjectURL(blob.slice(0, blob.size, 'application/pdf'));
+                    this.preview.set(this.sanitizer.bypassSecurityTrustResourceUrl(objectUrl));
+                    this.previewMessage.set('');
+                },
+                error: () => this.previewMessage.set('Không tải được bản xem PDF. Bấm vào tên tệp để mở riêng.'),
+            });
+            onCleanup(() => {
+                request.unsubscribe();
+                if (objectUrl) URL.revokeObjectURL(objectUrl);
+            });
+        });
+
+        this.route.paramMap.pipe(switchMap(params => {
+            this.result.set(null);
+            this.error.set('');
+            const id = Number(params.get('id'));
+            if (!Number.isSafeInteger(id) || id <= 0) {
+                this.error.set('Mã văn bản không hợp lệ.');
+                return EMPTY;
+            }
+            return this.http.post<Detail>(this.endpoint(id) + '/detail-view', {}, { withCredentials: true }).pipe(
+                catchError((err: HttpErrorResponse) => {
+                    this.error.set(err.status === 403 ? 'Bạn chưa được cấp quyền xem văn bản này.'
+                        : err.status === 404 ? 'Không tìm thấy văn bản.' : 'Không tải được chi tiết văn bản.');
+                    return EMPTY;
+                }));
+        }), takeUntilDestroyed()).subscribe(data => this.result.set(data));
+    }
+
+    private endpoint(id: number) { return '/api/' + this.kind + '-documents/' + id; }
+    label(code?: string | null) { return code ? labels[code] ?? code : '—'; }
+    priority(value?: number | null) { return ['Thường', 'Khẩn', 'Thượng khẩn', 'Hỏa tốc'][value ?? 0] ?? '—'; }
+
+    confirmDelivery(recipient: OutgoingRecipientItem) {
+        const doc = this.result()?.document;
+        if (!doc || !recipient.id || this.busy() || !confirm('Xác nhận ' + recipient.organName + ' đã nhận văn bản?')) return;
+        this.update(doc.id, this.outgoing.updateRecipientStatus(doc.id, recipient.id, 'RECEIVED', recipient.trackingNote ?? ''));
+    }
+
+    changeState(action: 'issue' | 'archive') {
+        const doc = this.result()?.document;
+        if (!doc || this.busy() || !confirm(action === 'issue' ? 'Xác nhận ban hành văn bản?' : 'Xác nhận lưu trữ văn bản?')) return;
+        const url = this.endpoint(doc.id);
+        this.update(doc.id, this.http.post(url + '/' + action, {}, { withCredentials: true }));
+    }
+
+    private update(id: number, request: Observable<unknown>) {
+        this.busy.set(true);
+        this.error.set('');
+        const url = this.endpoint(id);
+        request.pipe(
+            switchMap(() => this.http.get<Detail>(url + '/detail-view', { withCredentials: true }))
+        ).subscribe({
+            next: data => { if (this.result()?.document.id === id) this.result.set(data); this.busy.set(false); },
+            error: () => { this.busy.set(false); this.error.set('Không thể cập nhật hiển thị. Hãy tải lại để kiểm tra trạng thái văn bản.'); },
+        });
+    }
+}

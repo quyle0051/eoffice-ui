@@ -32,7 +32,7 @@ export class Roles implements OnInit {
             (u) =>
                 normalizeText(u.fullName).includes(kw) ||
                 normalizeText(u.email).includes(kw) ||
-                normalizeText(u.departmentName).includes(kw)
+                u.assignments.some(a => normalizeText([a.departmentName, ...a.positions].join(" ")).includes(kw))
         );
     });
 

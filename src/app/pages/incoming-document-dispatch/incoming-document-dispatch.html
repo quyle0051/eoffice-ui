@@ -131,10 +131,10 @@
                   @if (row.members.length === 0) {
                     <div class="member-empty">Chưa có thành viên nào trong đơn vị/nhóm này</div>
                   } @else {
-                    @for (m of row.members; track m.id) {
+                    @for (m of row.members; track m.id + ':' + m.positionNote) {
                       <div class="member-item">
                         • <strong>{{ m.fullName }}</strong> ({{ m.email }}) —
-                        <span>{{ m.positionNote }}</span>
+                        <span>{{ m.positionNote }} · {{ readStatus([m.id]) }}</span>
                       </div>
                     }
                   }
@@ -165,7 +165,7 @@
                 [(ngModel)]="row.note"
               />
             </td>
-            <td class="text-center">{{ row.status }}</td>
+            <td class="text-center">{{ rowReadStatus(row) }}</td>
             <td class="text-center">
               <button type="button" class="btn-del-row" (click)="removeRow(row.key)">Xóa</button>
             </td>
@@ -322,7 +322,7 @@
             type="text"
             class="search-input"
             name="deptSearch"
-            placeholder="Tìm phòng ban, trưởng phòng, phó phòng..."
+            placeholder="Tìm phòng ban hoặc người phụ trách..."
             [ngModel]="deptKeyword()"
             (ngModelChange)="deptKeyword.set($event)"
             (keydown.enter)="$event.preventDefault()"
@@ -350,6 +350,14 @@
                       (change)="toggleDeptRole(d, 'deputy', $any($event.target).checked)"
                     />
                     <span>Phó phòng: <strong>{{ d.deputyName || 'Chưa gán' }}</strong></span>
+                  </label>
+                  <label class="role-check">
+                    <input type="checkbox" [disabled]="!d.clerks?.length"
+                      [checked]="isDeptRoleChecked(d.id, 'clerk')"
+                      (change)="toggleDeptRole(d, 'clerk', $any($event.target).checked)" />
+                    <span>Văn thư đơn vị: @for (c of d.clerks; track c.id; let last = $last) {
+                      <strong>{{ c.fullName }}{{ last ? '' : ', ' }}</strong>
+                    } @empty { Chưa gán }</span>
                   </label>
                 </div>
               </div>

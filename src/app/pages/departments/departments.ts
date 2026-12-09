@@ -43,8 +43,8 @@ export class Departments implements OnInit {
     // Ô tìm kiếm nhanh trong hai danh sách tích chọn (không phân biệt dấu)
     deputyKeyword = signal('');
     clerkKeyword = signal('');
-    deputyChoices = computed(() => this.matchUsers(this.deputyKeyword()));
-    clerkChoices = computed(() => this.matchUsers(this.clerkKeyword()));
+    deputyChoices = computed(() => this.matchUsers(this.deputyKeyword(), this.formDeputyIds()));
+    clerkChoices = computed(() => this.matchUsers(this.clerkKeyword(), this.formClerkIds()));
 
     filtered = computed(() => {
         const kw = normalizeText(this.keyword().trim());
@@ -63,15 +63,27 @@ export class Departments implements OnInit {
         private userService: UserService
     ) { }
 
+    membersByDepartment = computed(() => {
+        const members = new Map<number, string[]>();
+        for (const user of this.users()) {
+            for (const unit of user.assignments) {
+                const names = members.get(unit.departmentId) ?? [];
+                names.push(user.fullName);
+                members.set(unit.departmentId, names);
+            }
+        }
+        return members;
+    });
+
     ngOnInit() {
-        this.userService.findAll().subscribe({
-            next: (data) => this.users.set(data),
-            error: (err) => this.pageError.set(err.error?.message ?? 'Không thể tải danh sách người dùng'),
-        });
         this.load();
     }
 
     load() {
+        this.userService.findAll().subscribe({
+            next: (data) => this.users.set(data),
+            error: (err) => this.pageError.set(err.error?.message ?? 'Không thể tải danh sách người dùng'),
+        });
         this.loading.set(true);
         this.pageError.set('');
         this.departmentService.findAll().subscribe({
@@ -86,10 +98,11 @@ export class Departments implements OnInit {
         });
     }
 
-    private matchUsers(keyword: string): UserResponse[] {
+    private matchUsers(keyword: string, selected: number[]): UserResponse[] {
         const kw = normalizeText(keyword.trim());
-        if (!kw) return this.activeUsers();
-        return this.activeUsers().filter(
+        const candidates = this.users().filter(user => user.status === 'ACTIVE' || selected.includes(user.id));
+        if (!kw) return candidates;
+        return candidates.filter(
             (u) => normalizeText(u.fullName).includes(kw) || normalizeText(u.email).includes(kw)
         );
     }
@@ -173,6 +186,11 @@ export class Departments implements OnInit {
         const name = this.formName.trim();
         if (!name) {
             this.modalError.set('Tên phòng ban không được để trống');
+            return;
+        }
+
+        if (this.formHeadId && this.formDeputyIds().includes(Number(this.formHeadId))) {
+            this.modalError.set('Hãy bỏ chọn phó phòng trước khi bổ nhiệm người này làm trưởng phòng.');
             return;
         }
 
