@@ -62,7 +62,9 @@
         </button>
 
         <div class="quick-actions">
-          <a routerLink="/documents/incoming/new">+ Thêm văn bản đến</a>
+          @if (authService.hasAnyRole(['ADMIN', 'CLERK'])) {
+            <a routerLink="/documents/incoming/new">+ Thêm văn bản đến</a>
+          }
           <a routerLink="/documents/outgoing/new">+ Thêm văn bản đi</a>
           <a routerLink="/documents/internal/new">+ Thêm văn bản nội bộ</a>
           @if (authService.hasAnyRole(['ADMIN', 'CLERK'])) {

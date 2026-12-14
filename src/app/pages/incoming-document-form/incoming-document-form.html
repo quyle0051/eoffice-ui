@@ -22,7 +22,7 @@
     <div class="form-grid cols-4">
       <div class="form-group span-2">
         <label for="documentBookId">Sổ văn bản <span class="required">*</span></label>
-        <app-search-select inputId="documentBookId" name="documentBookId" required [disabled]="isEditMode()" [(ngModel)]="documentBookId" [options]="books() | toOptions:'id':'name'" allowEmpty placeholder="-- Chọn sổ văn bản --"></app-search-select>
+        <app-search-select inputId="documentBookId" name="documentBookId" required [disabled]="isEditMode()" [(ngModel)]="documentBookId" (ngModelChange)="refreshArrivalNumber()" [options]="books() | toOptions:'id':'name'" allowEmpty placeholder="-- Chọn sổ văn bản --"></app-search-select>
       </div>
 
       <div class="form-group">
@@ -31,18 +31,18 @@
       </div>
 
       <div class="form-group">
-        <label>Số đến</label>
+        <label for="arrivalNumber">Số đến</label>
         <input
-          type="text"
-          disabled
-          [value]="arrivalNumber() !== null ? arrivalNumber() : 'Tự động cấp khi lưu'"
-          class="readonly-input"
+          id="arrivalNumber" name="arrivalNumber" type="number" min="1" step="1" required
+          [readonly]="isEditMode()" [disabled]="numberLoading()"
+          [ngModel]="arrivalNumber()" (ngModelChange)="arrivalNumber.set($event); numberError.set('')"
+          [placeholder]="numberLoading() ? 'Đang tải…' : 'Nhập số đến'"
         />
       </div>
 
       <div class="form-group">
         <label for="arrivalDate">Ngày đến</label>
-        <app-date-input inputId="arrivalDate" name="arrivalDate" [(ngModel)]="arrivalDate"></app-date-input>
+        <app-date-input inputId="arrivalDate" name="arrivalDate" [(ngModel)]="arrivalDate" (ngModelChange)="refreshArrivalNumber()"></app-date-input>
       </div>
 
       <div class="form-group">

@@ -8,7 +8,7 @@
         <h1>{{ d.subject }}</h1>
         <p>{{ d.documentTypeName }} · Số, ký hiệu {{ d.codeNumber || '—' }}{{ d.codeNotation }}</p>
       </div>
-      <div class="summary"><strong class="badge">{{ label(d.status) }}</strong>
+      <div class="summary"><strong [class]="'badge ' + statusClass(d.status)">{{ label(d.status) }}</strong>
         @if (d.createdByName) { <span>Đăng ký bởi {{ d.createdByName }}</span> }
         @if (d.createdAt) { <time>{{ d.createdAt | date:'dd/MM/yyyy HH:mm' }}</time> }
       </div>
@@ -43,8 +43,8 @@
       <dt>Mức độ khẩn</dt><dd>{{ priority(d.priority) }}</dd>
       <dt>{{ kind === 'outgoing' ? 'Hạn trả lời' : 'Hạn giải quyết' }}</dt><dd><strong>{{ (d.dueDate | date:'dd/MM/yyyy') || '—' }}</strong></dd>
     </dl></details>
-    <details open><summary>Thông tin xử lý và nơi nhận</summary><dl>
-      <dt>Trạng thái văn bản</dt><dd>{{ label(d.status) }}</dd>
+    <details><summary>Thông tin xử lý và nơi nhận</summary><dl>
+      <dt>Trạng thái văn bản</dt><dd><span [class]="'badge ' + statusClass(d.status)">{{ label(d.status) }}</span></dd>
       @if (kind === 'incoming') {
         <dt>Người đang xử lý</dt><dd>{{ d.currentHandlerName || '—' }} {{ d.currentHandlerEmail }}</dd>
       } @else {
@@ -69,33 +69,33 @@
       <dt>Ghi chú</dt><dd>{{ d.description || '—' }}</dd>
     </dl></details>
     @if (kind === 'incoming') {
-      <details open><summary>Thành viên được phân quyền theo văn bản</summary>
+      <details><summary>Thành viên được phân quyền theo văn bản</summary>
         <div class="scroll"><table><thead><tr><th>Đơn vị</th><th>Chức trách tại đơn vị</th><th>Thành viên</th><th>Người chuyển gần nhất</th><th>Thời điểm phân phát</th><th>Lần đầu mở đọc</th></tr></thead><tbody>
         @for (r of readers(); track r.id) {
           <tr><td>{{ r.department || '—' }}</td><td>{{ r.position || '—' }}</td><td>{{ r.name }}</td><td>{{ r.sender || '—' }}</td><td>{{ (r.sent | date:'dd/MM/yyyy HH:mm:ss') || 'Chưa có bản ghi' }}</td><td>{{ (r.read | date:'dd/MM/yyyy HH:mm:ss') || 'Chưa ghi nhận' }}</td></tr>
         } @empty { <tr><td colspan="6">Chưa có thành viên được phân công.</td></tr> }
         </tbody></table></div>
       </details>
-      <details><summary>Ý kiến chỉ đạo và bút phê</summary><p class="note">{{ d.traceHeaderList || 'Chưa có ý kiến chỉ đạo.' }}</p></details>
-      <details open><summary>Công việc phối hợp xử lý</summary><div class="scroll"><table>
+      <details><summary>Ý kiến chỉ đạo và bút phê</summary><p class="note">{{ directiveNotes() || 'Chưa có ý kiến chỉ đạo.' }}</p></details>
+      <details><summary>Công việc phối hợp xử lý</summary><div class="scroll"><table>
         <thead><tr><th>Công việc</th><th>Nhóm</th><th>Người chủ trì</th><th>Trạng thái xử lý</th><th>Bắt đầu</th><th>Hạn hoàn thành</th></tr></thead><tbody>
         @for (t of data.tasks; track t.id) {
-          <tr><td><a [routerLink]="['/tasks', t.id]">{{ t.title }}</a></td><td>{{ t.groupName || '—' }}</td><td>{{ t.assignee }}</td><td>{{ t.status === 'NEW' ? 'Chưa xử lý' : label(t.status) }}</td><td>{{ t.start | date:'dd/MM/yyyy HH:mm' }}</td><td>{{ t.end | date:'dd/MM/yyyy HH:mm' }}</td></tr>
+          <tr><td><a [routerLink]="['/tasks', t.id]">{{ t.title }}</a></td><td>{{ t.groupName || '—' }}</td><td>{{ t.assignee }}</td><td><span [class]="'badge ' + statusClass(t.status)">{{ t.status === 'NEW' ? 'Chưa xử lý' : label(t.status) }}</span></td><td>{{ t.start | date:'dd/MM/yyyy HH:mm' }}</td><td>{{ t.end | date:'dd/MM/yyyy HH:mm' }}</td></tr>
         } @empty { <tr><td colspan="6">Chưa có công việc được giao.</td></tr> }
         </tbody></table></div></details>
     }
-    <details open><summary>Lịch sử gửi, nhận và mở đọc</summary><div class="scroll"><table>
+    <details><summary>Lịch sử gửi, nhận và mở đọc</summary><div class="scroll"><table>
       <thead><tr><th>Thời điểm</th><th>Hoạt động</th><th>Người thực hiện</th><th>Người / nơi nhận</th><th>Đơn vị · Chức trách</th><th>Nội dung</th></tr></thead><tbody>
       @for (e of data.history; track e.id) {
         <tr><td>{{ e.occurredAt | date:'dd/MM/yyyy HH:mm:ss' }}</td><td>{{ label(e.action) }}</td><td>{{ e.actor || '—' }}</td><td>{{ e.recipient || '—' }}</td><td>{{ e.department || '—' }} {{ e.position }}</td><td>{{ e.note || '—' }}</td></tr>
       } @empty { <tr><td colspan="6">Chưa có bản ghi lịch sử.</td></tr> }
       </tbody></table></div></details>
-    <section><h2>Tệp đính kèm</h2>
+    <details><summary>Tệp đính kèm</summary>
       @if (attachment(); as url) {
         <a class="file" [href]="url" target="_blank" rel="noopener">{{ d.attachmentName }}</a>
         @if (preview(); as pdf) { <iframe [src]="pdf" title="Bản xem trước tài liệu PDF"></iframe> }
         @else if (previewMessage()) { <p role="status">{{ previewMessage() }}</p> }
       } @else { <p>Chưa có tệp đính kèm.</p> }
-    </section>
+    </details>
   } @else if (!error()) { <p role="status">Đang tải chi tiết văn bản…</p> }
 </main>

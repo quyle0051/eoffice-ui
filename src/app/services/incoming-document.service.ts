@@ -11,6 +11,7 @@ export interface PageResponse<T> {
 }
 
 export interface IncomingDocumentRequest {
+    arrivalNumber?: number | null;
     documentBookId: number;
     documentTypeId: number;
     subject: string;
@@ -175,6 +176,12 @@ export class IncomingDocumentService {
     private readonly api = '/api/incoming-documents';
 
     constructor(private http: HttpClient) { }
+
+    previewArrivalNumber(documentBookId: number, arrivalDate: string): Observable<{ arrivalNumber: number }> {
+        return this.http.get<{ arrivalNumber: number }>(`${this.api}/next-arrival-number`, {
+            params: { documentBookId, arrivalDate }, withCredentials: true,
+        });
+    }
 
     search(params: IncomingSearchParams): Observable<PageResponse<IncomingDocumentResponse>> {
         let httpParams = new HttpParams()

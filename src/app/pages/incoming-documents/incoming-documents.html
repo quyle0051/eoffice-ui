@@ -110,7 +110,7 @@
       </button>
     </div>
 
-    @if (!pickingForDispatch) { <a routerLink="/documents/incoming/new" class="btn-add">+ Thêm văn bản đến</a> }
+    @if (!pickingForDispatch && authService.hasAnyRole(['ADMIN', 'CLERK'])) { <a routerLink="/documents/incoming/new" class="btn-add">+ Thêm văn bản đến</a> }
   </div>
 </form>
 
@@ -125,7 +125,9 @@
   } @else if (documents().length === 0) {
     <div class="empty-state">
       <p class="empty-title">{{ pickingForDispatch ? 'Không có văn bản đã duyệt chờ giao việc' : 'Không tìm thấy văn bản đến nào' }}</p>
-      @if (!pickingForDispatch) { <p class="empty-hint">Thử thay đổi bộ lọc tìm kiếm hoặc nhấn "+ Thêm văn bản đến" để vào sổ mới.</p> }
+      @if (!pickingForDispatch && authService.hasAnyRole(['ADMIN', 'CLERK'])) {
+        <p class="empty-hint">Thử thay đổi bộ lọc tìm kiếm hoặc nhấn "+ Thêm văn bản đến" để vào sổ mới.</p>
+      } @else { <p class="empty-hint">Thử thay đổi bộ lọc tìm kiếm.</p> }
     </div>
   } @else {
     <div class="table-wrapper">
@@ -143,7 +145,8 @@
         </thead>
         <tbody>
           @for (doc of documents(); track doc.id) {
-            <tr [class.row-unread]="(doc.status || 'NEW') === 'NEW'">
+            <tr [class.row-unread]="(doc.status || 'NEW') === 'NEW'"
+                [class.row-awaiting-leader]="isAwaitingMyLeadershipAction(doc)">
               <td class="text-center">{{ formatDate(doc.arrivalDate) }}</td>
               <td class="text-center">{{ formatArrivalNumber(doc) }}</td>
               <td>{{ doc.organName || '—' }}</td>

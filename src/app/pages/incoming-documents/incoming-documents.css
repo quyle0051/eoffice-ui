@@ -700,3 +700,22 @@
     width: auto;
     margin: 0;
 }
+
+/* Only the assigned leader sees this emphasis until they act on the document. */
+.data-table tbody tr.row-awaiting-leader > td {
+    background: #fff1f2;
+    color: #b91c1c;
+}
+
+.data-table tbody tr.row-awaiting-leader:hover > td {
+    background: #ffe4e6;
+}
+
+.data-table .row-awaiting-leader :is(.doc-title-link, .attachment-line, .attachment-link, .text-muted, .status-text, .link-btn) {
+    color: #b91c1c;
+}
+
+.data-table .row-awaiting-leader .doc-title-link,
+.data-table .row-awaiting-leader .status-text {
+    font-weight: 600;
+}

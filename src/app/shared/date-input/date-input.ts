@@ -63,7 +63,7 @@ function isoToDisplay(iso: string | null | undefined): string {
                 [placeholder]="placeholder"
                 [value]="text()"
                 [disabled]="disabled()"
-                [title]="invalid() ? 'Ngày không hợp lệ, vui lòng nhập dạng dd/MM/yyyy' : ''"
+                [title]="invalid() ? 'Ngày không hợp lệ, vui lòng nhập dạng dd/mm/yyyy' : ''"
                 (input)="onInput($event)"
                 (blur)="onBlur()"
                 (paste)="onPaste($event)"
@@ -171,7 +171,7 @@ function isoToDisplay(iso: string | null | undefined): string {
 })
 export class DateInput implements ControlValueAccessor, OnDestroy {
     @Input() inputId = '';
-    @Input() placeholder = 'dd/MM/yyyy';
+    @Input() placeholder = 'dd/mm/yyyy';
     /** Kiểu gọn cho ô nằm trong bảng. */
     @Input({ transform: booleanAttribute }) compact = false;
     /** Hiển thị dạng khối nội tuyến thay vì chiếm hết chiều ngang. */

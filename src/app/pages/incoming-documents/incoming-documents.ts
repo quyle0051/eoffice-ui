@@ -361,6 +361,12 @@ export class IncomingDocuments implements OnInit, OnDestroy {
 
     // --- HIỂN THỊ NHÃN TRẠNG THÁI & QUYỀN NÚT BẤM ---
 
+    isAwaitingMyLeadershipAction(doc: IncomingDocumentResponse): boolean {
+        if (this.pickingForDispatch) return false;
+        return (this.authService.hasAnyRole(['OFFICE_CHIEF']) && this.canForwardDirector(doc))
+            || (this.authService.hasAnyRole(['DIRECTOR', 'DEPUTY_DIRECTOR']) && this.canApproveDirector(doc));
+    }
+
     canSubmitChief(doc: IncomingDocumentResponse): boolean {
         const st = doc.status || 'NEW';
         return st === 'NEW' && this.authService.hasAnyRole(['ADMIN', 'CLERK']);

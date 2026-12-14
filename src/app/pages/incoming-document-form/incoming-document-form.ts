@@ -1,7 +1,7 @@
-import { Component, OnInit, computed, signal } from '@angular/core';
+import { Component, OnInit, OnDestroy, computed, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
-import { Observable, of, switchMap } from 'rxjs';
+import { Observable, of, switchMap, Subscription } from 'rxjs';
 import { DateInput } from '../../shared/date-input/date-input';
 import { SearchSelect, ToOptionsPipe } from '../../shared/search-select/search-select';
 import {
@@ -25,13 +25,16 @@ import {
     templateUrl: './incoming-document-form.html',
     styleUrl: './incoming-document-form.css',
 })
-export class IncomingDocumentForm implements OnInit {
+export class IncomingDocumentForm implements OnInit, OnDestroy {
     books = signal<DocumentBookResponse[]>([]);
     types = signal<DocumentTypeResponse[]>([]);
     officeChiefs = signal<{ id: number; fullName: string; email: string }[]>([]);
 
     editingId = signal<number | null>(null);
     arrivalNumber = signal<number | null>(null);
+    numberLoading = signal(false);
+    numberError = signal('');
+    private numberRequest?: Subscription;
     originalArrivalYear = signal<number | null>(null);
     existingAttachmentName = signal<string | null>(null);
 
@@ -81,12 +84,29 @@ export class IncomingDocumentForm implements OnInit {
             const idParam = params.get('id');
             if (idParam && !isNaN(Number(idParam))) {
                 const id = Number(idParam);
+                this.numberRequest?.unsubscribe();
                 this.editingId.set(id);
                 this.loadDocument(id);
             } else {
                 this.editingId.set(null);
                 this.resetFormToDefault();
             }
+        });
+    }
+
+    ngOnDestroy() { this.numberRequest?.unsubscribe(); }
+
+    refreshArrivalNumber() {
+        this.numberRequest?.unsubscribe();
+        this.numberLoading.set(false);
+        this.numberError.set('');
+        if (this.isEditMode()) return;
+        this.arrivalNumber.set(null);
+        if (!this.documentBookId || !/^\d{4}-\d{2}-\d{2}$/.test(this.arrivalDate)) return;
+        this.numberLoading.set(true);
+        this.numberRequest = this.docService.previewArrivalNumber(this.documentBookId, this.arrivalDate).subscribe({
+            next: result => { this.arrivalNumber.set(result.arrivalNumber); this.numberLoading.set(false); },
+            error: err => { this.numberError.set(err.error?.message ?? 'Không tải được số đến dự kiến.'); this.numberLoading.set(false); },
         });
     }
 
@@ -149,6 +169,9 @@ export class IncomingDocumentForm implements OnInit {
     }
 
     resetFormToDefault() {
+        this.numberRequest?.unsubscribe();
+        this.numberLoading.set(false);
+        this.numberError.set('');
         this.arrivalNumber.set(null);
         this.originalArrivalYear.set(null);
         this.existingAttachmentName.set(null);
@@ -207,6 +230,12 @@ export class IncomingDocumentForm implements OnInit {
             this.errorMessage.set('Vui lòng chọn loại văn bản');
             return;
         }
+        if (!this.isEditMode() && (!Number.isSafeInteger(this.arrivalNumber()) || (this.arrivalNumber() ?? 0) <= 0)) {
+            const message = 'Vui lòng nhập số đến là số nguyên dương hợp lệ';
+            this.numberError.set(message);
+            this.errorMessage.set(message);
+            return;
+        }
         if (!this.subject || !this.subject.trim()) {
             this.errorMessage.set('Trích yếu không được để trống');
             return;
@@ -227,6 +256,7 @@ export class IncomingDocumentForm implements OnInit {
         }
 
         const payload: IncomingDocumentRequest = {
+            arrivalNumber: this.isEditMode() ? undefined : this.arrivalNumber(),
             documentBookId: Number(this.documentBookId),
             documentTypeId: Number(this.documentTypeId),
             subject: this.subject.trim(),
@@ -280,7 +310,9 @@ export class IncomingDocumentForm implements OnInit {
                 },
                 error: (err) => {
                     this.submitting.set(false);
-                    this.errorMessage.set(err.error?.message ?? 'Lưu văn bản đến thất bại');
+                    const message = err.error?.message ?? err.error?.detail ?? 'Lưu văn bản đến thất bại';
+                    this.errorMessage.set(message);
+                    if (err.status === 409) this.numberError.set(message);
                 },
             });
     }

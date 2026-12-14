@@ -1,3 +1,4 @@
+import { directiveNotesFromTrace } from '../../shared/directive-notes';
 import { Component, computed, effect, inject, signal } from '@angular/core';
 import { DatePipe } from '@angular/common';
 import { HttpClient, HttpErrorResponse } from '@angular/common/http';
@@ -30,6 +31,7 @@ const labels: Record<string, string> = {
     DELIVERY_FAILED: 'Gửi thất bại', SENT: 'Đã gửi', RECEIVED: 'Đã nhận', FAILED: 'Gửi thất bại', PENDING: 'Chờ gửi',
     TRUC_LIEN_THONG: 'Trục liên thông', EMAIL: 'Email công vụ', BUU_DIEN: 'Bưu điện', TRUC_TIEP: 'Trực tiếp',
     IN_PROGRESS: 'Đang xử lý', OVERDUE: 'Quá hạn',
+    CANCELLED: 'Đã hủy', CANCELED: 'Đã hủy', POSTPONED: 'Hoãn', PAUSED: 'Tạm hoãn', ON_HOLD: 'Tạm hoãn',
 };
 
 @Component({
@@ -48,6 +50,14 @@ export class DocumentDetail {
     readonly returnState = { documentSearch: history.state?.documentSearch };
     readonly returnToPicker = this.kind === 'incoming' && this.returnState.documentSearch?.path === '/tasks/new';
     readonly result = signal<Detail | null>(null);
+    readonly directiveNotes = computed(() => {
+        const data = this.result();
+        if (!data) return '';
+        const trace = directiveNotesFromTrace(data.document.traceHeaderList);
+        if (trace) return trace;
+        return data.history.filter(event => event.action === 'APPROVED' && event.note?.trim())
+            .map(event => 'Giám đốc: ' + event.note.trim()).join('\n\n');
+    });
     readonly error = signal('');
     readonly busy = signal(false);
     readonly attachment = computed(() => {
@@ -118,6 +128,14 @@ export class DocumentDetail {
                     return EMPTY;
                 }));
         }), takeUntilDestroyed()).subscribe(data => this.result.set(data));
+    }
+
+    statusClass(status?: string | null): string {
+        if (['COMPLETED', 'ISSUED', 'ARCHIVED'].includes(status ?? '')) return 'status-done';
+        if (['CANCELLED', 'CANCELED'].includes(status ?? '')) return 'status-cancelled';
+        if (['POSTPONED', 'PAUSED', 'ON_HOLD'].includes(status ?? '')) return 'status-paused';
+        if (['WAITING_OFFICE_CHIEF', 'WAITING_DIRECTOR', 'APPROVED_WAITING_DISPATCH', 'DISPATCHED', 'IN_PROGRESS', 'OVERDUE'].includes(status ?? '')) return 'status-active';
+        return 'status-new';
     }
 
     private endpoint(id: number) { return '/api/' + this.kind + '-documents/' + id; }
