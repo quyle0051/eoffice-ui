@@ -72,11 +72,15 @@
 }
 
 .form-grid.cols-4 {
-    grid-template-columns: repeat(4, 1fr);
+    grid-template-columns: repeat(4, minmax(0, 1fr));
 }
 
 .form-grid.cols-2 {
     grid-template-columns: repeat(2, 1fr);
+}
+
+.full-row {
+    grid-column: 1 / -1;
 }
 
 .span-2 {
@@ -111,6 +115,7 @@
 }
 
 .form-group {
+    min-width: 0;
     display: flex;
     flex-direction: column;
 }

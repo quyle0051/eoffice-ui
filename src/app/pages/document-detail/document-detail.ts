@@ -1,3 +1,4 @@
+import { ReplyPicker } from '../../shared/reply-picker/reply-picker';
 import { directiveNotesFromTrace } from '../../shared/directive-notes';
 import { Component, computed, effect, inject, signal } from '@angular/core';
 import { DatePipe } from '@angular/common';
@@ -35,7 +36,7 @@ const labels: Record<string, string> = {
 };
 
 @Component({
-    selector: 'app-document-detail', imports: [RouterLink, DatePipe],
+    selector: 'app-document-detail', imports: [ReplyPicker, RouterLink, DatePipe],
     templateUrl: './document-detail.html', styleUrl: './document-detail.css',
 })
 export class DocumentDetail {

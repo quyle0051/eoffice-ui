@@ -1,1 +1,9 @@
 <router-outlet />
+<div class="notices" aria-live="polite">
+  @for (notice of notices(); track notice) {
+    <div class="notice" [class.error]="notice.error" [attr.role]="notice.error ? 'alert' : 'status'">
+      <strong>{{ notice.error ? 'Lỗi' : 'Thành công' }}</strong>
+      {{ notice.message }}
+    </div>
+  }
+</div>

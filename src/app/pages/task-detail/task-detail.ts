@@ -1,4 +1,5 @@
-import { Component, OnInit, computed, signal } from '@angular/core';
+import { Notifications } from '../../services/notifications';
+import { Component, OnInit, inject, computed, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { DepartmentOption, DispatchOptionsResponse, IncomingDocumentService, UserOption, } from '../../services/incoming-document.service';
@@ -21,7 +22,7 @@ export class TaskDetail implements OnInit {
 
     loading = signal(false);
     errorMessage = signal('');
-    successMessage = signal('');
+    private readonly notifications = inject(Notifications);
 
     // Kiểm tra người đăng nhập có phải Người chủ trì của công việc này không
     isMainAssignee = computed(() => {
@@ -120,7 +121,6 @@ export class TaskDetail implements OnInit {
     // PHẦN 2: ĐĂNG BÀI BÁO CÁO TIẾN ĐỘ TUẦN (TASK FEED NHƯ FACEBOOK)
     // =========================================================================
     postType: 'PROGRESS_REPORT' | 'DISCUSSION' | 'DIRECTIVE' = 'PROGRESS_REPORT';
-    weekLabel = this.defaultWeekLabel();
     progressPercent = 0;
     postContent = '';
     selectedPostFiles: File[] = [];
@@ -498,12 +498,12 @@ export class TaskDetail implements OnInit {
     submitSubTask() {
         this.errorMessage.set('');
         if (!this.subTaskTitle.trim()) {
-            this.errorMessage.set('Vui lòng nhập tên công việc con');
+            this.notifications.show('Vui lòng nhập tên công việc con', true);
             return;
         }
         const mainRow = this.subMainRows()[0];
         if (!mainRow || mainRow.members.length === 0) {
-            this.errorMessage.set('Vui lòng chọn 1 Người chủ trì cho công việc con');
+            this.notifications.show('Vui lòng chọn 1 Người chủ trì cho công việc con', true);
             return;
         }
 
@@ -559,14 +559,13 @@ export class TaskDetail implements OnInit {
 
     submitPost() {
         if (!this.postContent.trim()) {
-            this.errorMessage.set('Vui lòng nhập nội dung báo cáo / trao đổi');
+            this.notifications.show('Vui lòng nhập nội dung báo cáo / trao đổi', true);
             return;
         }
         this.errorMessage.set('');
         this.posting.set(true);
 
         const payload = {
-            weekLabel: this.weekLabel.trim(),
             postType: this.postType,
             progressPercent: this.postType === 'PROGRESS_REPORT' ? Number(this.progressPercent) : null,
             content: this.postContent.trim(),
@@ -645,13 +644,5 @@ export class TaskDetail implements OnInit {
             default:
                 return 'Thảo luận phối hợp';
         }
-    }
-
-    private defaultWeekLabel(): string {
-        const now = new Date();
-        const startOfYear = new Date(now.getFullYear(), 0, 1);
-        const days = Math.floor((now.getTime() - startOfYear.getTime()) / (24 * 60 * 60 * 1000));
-        const weekNumber = Math.ceil((days + startOfYear.getDay() + 1) / 7);
-        return `Tuần ${weekNumber} - Tháng ${now.getMonth() + 1}/${now.getFullYear()}`;
     }
 }

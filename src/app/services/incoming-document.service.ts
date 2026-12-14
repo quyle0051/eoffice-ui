@@ -1,3 +1,4 @@
+import type { ReplyReference } from '../shared/reply-picker/reply-picker';
 import { Injectable } from '@angular/core';
 import { HttpClient, HttpParams } from '@angular/common/http';
 import { Observable } from 'rxjs';
@@ -11,6 +12,7 @@ export interface PageResponse<T> {
 }
 
 export interface IncomingDocumentRequest {
+    replyTo?: ReplyReference | null;
     arrivalNumber?: number | null;
     documentBookId: number;
     documentTypeId: number;
@@ -33,6 +35,7 @@ export interface IncomingDocumentRequest {
 }
 
 export interface IncomingDocumentResponse {
+    replyTo?: ReplyReference | null;
     id: number;
     documentBookId: number;
     documentBookName: string;

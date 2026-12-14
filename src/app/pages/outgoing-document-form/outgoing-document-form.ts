@@ -1,3 +1,4 @@
+import { ReplyPicker, ReplyReference } from '../../shared/reply-picker/reply-picker';
 import { Component, OnInit, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
@@ -14,7 +15,7 @@ import {
 
 @Component({
     selector: 'app-outgoing-document-form',
-    imports: [FormsModule, RouterLink, DateInput, SearchSelect, ToOptionsPipe],
+    imports: [ReplyPicker, FormsModule, RouterLink, DateInput, SearchSelect, ToOptionsPipe],
     templateUrl: './outgoing-document-form.html',
     styleUrl: './outgoing-document-form.css',
 })
@@ -40,6 +41,7 @@ export class OutgoingDocumentForm implements OnInit {
     codeNotation = '';
     issuedDate = this.todayIso();
     organName = 'Văn phòng Điện tử E-Office';
+    replyTo: ReplyReference | null = null;
     subject = '';
     language = 'Tiếng Việt';
     pageAmount = 1;
@@ -118,6 +120,7 @@ export class OutgoingDocumentForm implements OnInit {
                 this.codeNotation = doc.codeNotation;
                 this.issuedDate = doc.issuedDate;
                 this.organName = doc.organName;
+                this.replyTo = doc.replyTo ?? null;
                 this.subject = doc.subject;
                 this.language = doc.language || 'Tiếng Việt';
                 this.pageAmount = doc.pageAmount || 1;
@@ -222,6 +225,7 @@ export class OutgoingDocumentForm implements OnInit {
             codeNotation: this.codeNotation.trim(),
             issuedDate: this.issuedDate,
             organName: this.organName.trim(),
+            replyTo: this.replyTo,
             subject: this.subject.trim(),
             language: this.language.trim() || 'Tiếng Việt',
             pageAmount: this.pageAmount,

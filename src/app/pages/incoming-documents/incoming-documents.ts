@@ -1,3 +1,4 @@
+import { WorkflowPreview } from './workflow-preview';
 import { DocumentListHistory } from '../../shared/document-list-history';
 import { Component, OnDestroy, OnInit, inject, signal, computed } from '@angular/core';
 import { FormsModule } from '@angular/forms';
@@ -29,7 +30,7 @@ export type WorkflowActionType =
 
 @Component({
     selector: 'app-incoming-documents',
-    imports: [FormsModule, RouterLink, DateInput, SearchSelect, ToOptionsPipe],
+    imports: [WorkflowPreview, FormsModule, RouterLink, DateInput, SearchSelect, ToOptionsPipe],
     templateUrl: './incoming-documents.html',
     styleUrl: './incoming-documents.css',
 })

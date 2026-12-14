@@ -151,7 +151,7 @@
         />
       </div>
 
-      <div class="form-group span-3">
+      <div class="form-group full-row">
         <label for="subject">Trích yếu nội dung <span class="required">*</span></label>
         <textarea
           id="subject"
@@ -163,6 +163,8 @@
           [(ngModel)]="subject"
         ></textarea>
       </div>
+
+      <app-reply-picker class="span-3" sourceKind="incoming" [sourceId]="editingId()" [(replyTo)]="replyTo" />
 
       <div class="form-group">
         <label for="language">Ngôn ngữ</label>

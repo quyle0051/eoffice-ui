@@ -30,6 +30,10 @@
     </div>
     <details open><summary>Thông tin chính</summary><dl>
       <dt>Trích yếu</dt><dd>{{ d.subject }}</dd>
+      @if (kind !== 'internal' && d.replyTo) {
+        <dt>Trả lời cho văn bản</dt>
+        <dd><app-reply-picker [sourceKind]="kind" [readOnly]="true" [replyTo]="d.replyTo" /></dd>
+      }
       <dt>Sổ văn bản</dt><dd>{{ d.documentBookName }}</dd>
       <dt>Loại văn bản</dt><dd>{{ d.documentTypeName }} {{ d.documentTypeAbbreviation }}</dd>
       @if (kind === 'incoming') {

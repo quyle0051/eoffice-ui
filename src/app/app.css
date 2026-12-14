@@ -1,0 +1,24 @@
+
+.notices {
+  position: fixed;
+  top: 16px;
+  right: 16px;
+  z-index: 100000;
+  width: min(360px, calc(100vw - 32px));
+  display: grid;
+  gap: 10px;
+  pointer-events: none;
+}
+.notice {
+  background: white;
+  border-left: 5px solid #128052;
+  border-radius: 6px;
+  padding: 12px 16px;
+  box-shadow: 0 4px 20px #13264335;
+  color: #162e50;
+  overflow-wrap: anywhere;
+  font-size: 14px;
+}
+.notice strong { display: block; margin-bottom: 4px; color: #08623d; }
+.notice.error { border-color: #c33129; }
+.notice.error strong { color: #ab231d; }

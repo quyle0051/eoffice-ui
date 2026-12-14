@@ -1,3 +1,4 @@
+import { ReplyPicker, ReplyReference } from '../../shared/reply-picker/reply-picker';
 import { Component, OnInit, OnDestroy, computed, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
@@ -21,7 +22,7 @@ import {
 
 @Component({
     selector: 'app-incoming-document-form',
-    imports: [FormsModule, RouterLink, DateInput, SearchSelect, ToOptionsPipe],
+    imports: [ReplyPicker, FormsModule, RouterLink, DateInput, SearchSelect, ToOptionsPipe],
     templateUrl: './incoming-document-form.html',
     styleUrl: './incoming-document-form.css',
 })
@@ -47,6 +48,7 @@ export class IncomingDocumentForm implements OnInit, OnDestroy {
     // Dữ liệu văn bản
     documentBookId: number | null = null;
     documentTypeId: number | null = null;
+    replyTo: ReplyReference | null = null;
     subject = '';
     codeNumber = '';
     codeNotation = '';
@@ -140,6 +142,7 @@ export class IncomingDocumentForm implements OnInit, OnDestroy {
                 this.arrivalNumber.set(doc.arrivalNumber);
                 this.existingAttachmentName.set(doc.attachmentName ?? null);
 
+                this.replyTo = doc.replyTo ?? null;
                 this.subject = doc.subject ?? '';
                 this.codeNumber = doc.codeNumber ?? '';
                 this.codeNotation = doc.codeNotation ?? '';
@@ -178,6 +181,7 @@ export class IncomingDocumentForm implements OnInit, OnDestroy {
         this.selectedFile = null;
         this.documentBookId = null;
         this.documentTypeId = null;
+        this.replyTo = null;
         this.subject = '';
         this.codeNumber = '';
         this.codeNotation = '';
@@ -259,6 +263,7 @@ export class IncomingDocumentForm implements OnInit, OnDestroy {
             arrivalNumber: this.isEditMode() ? undefined : this.arrivalNumber(),
             documentBookId: Number(this.documentBookId),
             documentTypeId: Number(this.documentTypeId),
+            replyTo: this.replyTo,
             subject: this.subject.trim(),
             codeNumber: this.cleanStr(this.codeNumber),
             codeNotation: this.cleanStr(this.codeNotation),

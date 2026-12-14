@@ -252,7 +252,12 @@
 
 <!-- MODAL 2: THỰC HIỆN CHUYỂN TIẾP / BÚT PHÊ / PHÂN PHỐI -->
 @if (workflowDoc(); as wfDoc) {
-  <div class="modal-backdrop" (click)="closeWorkflowModal()">
+  @let showPreview = workflowAction() === 'FORWARD_DIRECTOR' || workflowAction() === 'APPROVE_DIRECTOR';
+  <div class="modal-backdrop" [class.with-preview]="showPreview" (click)="closeWorkflowModal()">
+    @if (showPreview) {
+      <app-workflow-preview [name]="wfDoc.attachmentName" [url]="attachmentUrl(wfDoc.id)"
+                            (click)="$event.stopPropagation()" />
+    }
     <div class="modal-card" (click)="$event.stopPropagation()">
       <div class="modal-header">
         <h3>

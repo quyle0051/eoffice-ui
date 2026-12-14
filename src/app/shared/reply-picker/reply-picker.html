@@ -1,0 +1,64 @@
+@if (!readOnly()) { <div class="label">Trả lời cho văn bản</div> }
+<div class="selection" [class.field]="!readOnly()">
+  @if (replyTo(); as ref) {
+    @if (selected.isLoading()) { <span>Đang tải văn bản gốc…</span> }
+    @else if (selected.error()) { <span>Không tải được văn bản gốc.</span> }
+    @else if (selected.value()?.[0]; as doc) {
+      <a [routerLink]="['/documents', ref.kind, ref.id]" target="_blank" rel="noopener">
+        {{ ref.kind === 'incoming' ? 'Văn bản đến' : 'Văn bản đi' }} · {{ number(doc) }} — {{ doc.subject }}
+      </a>
+    } @else { <span>Văn bản gốc đã bị xóa hoặc bạn không có quyền xem.</span> }
+    @if (!readOnly()) {
+      <button type="button" (click)="replyTo.set(null)">Bỏ chọn</button>
+    }
+  }
+  @if (!readOnly()) {
+    <button class="choose" type="button" (click)="code.value = ''; subject.value = ''; open(dialog)">
+      @if (!replyTo()) {
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+          <circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/>
+        </svg>
+      }
+      {{ replyTo() ? 'Đổi văn bản' : 'Tìm và chọn văn bản' }}
+    </button>
+  }
+</div>
+<dialog #dialog aria-label="Tìm văn bản cần trả lời" (close)="filters.set(null)"
+        (keydown.enter)="$event.target === code || $event.target === subject ? run.click() : null">
+  <header>Tìm văn bản cần trả lời
+    <button type="button" aria-label="Đóng" (click)="dialog.close()">×</button>
+  </header>
+  <div class="filters">
+    <label>Loại văn bản
+      <select #type [value]="kind()" (change)="kind.set(type.value === 'incoming' ? 'incoming' : 'outgoing'); search(code.value, subject.value)">
+        <option value="incoming">Văn bản đến</option>
+        <option value="outgoing">Văn bản đi</option>
+      </select>
+    </label>
+    <label>Số và ký hiệu
+      <input #code autofocus placeholder="Ví dụ 123/UBND" (keydown.enter)="$event.preventDefault()" />
+    </label>
+    <label>Trích yếu
+      <input #subject placeholder="Nhập nội dung cần tìm" (keydown.enter)="$event.preventDefault()" />
+    </label>
+    <button #run type="button" class="primary" (click)="search(code.value, subject.value)">Tìm kiếm</button>
+  </div>
+  <section aria-live="polite">
+    @if (results.isLoading()) { <p>Đang tìm văn bản…</p> }
+    @else if (results.error()) { <p>Không tải được danh sách. Vui lòng tìm lại.</p> }
+    @else {
+      @for (doc of results.value()?.slice(0, 10); track doc.id) {
+        <button type="button" class="result" (click)="replyTo.set({kind: kind(), id: doc.id}); dialog.close()">
+          <strong>{{ number(doc) }}</strong>
+          <span>{{ doc.subject }}<small>{{ doc.organName }}</small></span>
+          <span>{{ doc.issuedDate | date:'dd/MM/yyyy' }}</span>
+        </button>
+      } @empty { <p>Không tìm thấy văn bản phù hợp.</p> }
+    }
+  </section>
+  <footer>
+    <button type="button" [disabled]="page() === 0 || results.isLoading()" (click)="page.set(page()-1)">Trước</button>
+    Trang {{ page() + 1 }}
+    <button type="button" [disabled]="!results.hasValue() || results.value().length <= 10" (click)="page.set(page()+1)">Sau</button>
+  </footer>
+</dialog>

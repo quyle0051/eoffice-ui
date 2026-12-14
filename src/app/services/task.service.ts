@@ -169,7 +169,6 @@ export class TaskService {
     createPost(
         taskId: number,
         payload: {
-            weekLabel: string;
             postType: string;
             progressPercent: number | null;
             content: string;
@@ -177,7 +176,6 @@ export class TaskService {
         files: File[]
     ): Observable<TaskPostResponse> {
         const formData = new FormData();
-        formData.append('weekLabel', payload.weekLabel || '');
         formData.append('postType', payload.postType || 'PROGRESS_REPORT');
         if (payload.progressPercent !== null && payload.progressPercent !== undefined) {
             formData.append('progressPercent', String(payload.progressPercent));

@@ -1,3 +1,4 @@
+import type { ReplyReference } from '../shared/reply-picker/reply-picker';
 import { Injectable } from '@angular/core';
 import { HttpClient, HttpParams } from '@angular/common/http';
 import { Observable } from 'rxjs';
@@ -23,6 +24,7 @@ export interface OutgoingRecipientItem {
 }
 
 export interface OutgoingDocumentRequest {
+    replyTo?: ReplyReference | null;
     fileOrganId?: string | null;
     fileCatalog?: number | null;
     fileNotation?: string | null;
@@ -47,6 +49,7 @@ export interface OutgoingDocumentRequest {
 }
 
 export interface OutgoingDocumentResponse {
+    replyTo?: ReplyReference | null;
     id: number;
     fileCode?: string;
     fileOrganId?: string;

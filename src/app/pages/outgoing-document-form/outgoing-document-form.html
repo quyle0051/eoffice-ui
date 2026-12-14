@@ -94,7 +94,7 @@
       />
     </div>
 
-    <div class="form-group span-4">
+    <div class="form-group span-2">
       <label>Trích yếu nội dung văn bản đi <span class="required">*</span></label>
       <textarea
         name="subject"
@@ -105,6 +105,8 @@
         required
       ></textarea>
     </div>
+
+    <app-reply-picker class="span-2" sourceKind="outgoing" [sourceId]="editId()" [(replyTo)]="replyTo" />
 
     <div class="form-group">
       <label>Mức độ khẩn</label>

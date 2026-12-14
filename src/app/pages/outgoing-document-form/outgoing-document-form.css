@@ -44,7 +44,7 @@
 
 .grid-4 {
     display: grid;
-    grid-template-columns: repeat(4, 1fr);
+    grid-template-columns: repeat(4, minmax(0, 1fr));
     gap: 12px 14px;
 }
 
@@ -56,7 +56,18 @@
     grid-column: span 4;
 }
 
+@media (max-width: 1050px) {
+    .grid-4 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .span-4 { grid-column: 1 / -1; }
+}
+
+@media (max-width: 640px) {
+    .grid-4 { grid-template-columns: minmax(0, 1fr); }
+    .span-2 { grid-column: 1 / -1; }
+}
+
 .form-group {
+    min-width: 0;
     display: flex;
     flex-direction: column;
     gap: 4px;
@@ -71,6 +82,7 @@
 .form-group input,
 .form-group select,
 .form-group textarea {
+    min-width: 0;
     padding: 7px 10px;
     border: 1px solid #ccc;
     font-size: 13.5px;
