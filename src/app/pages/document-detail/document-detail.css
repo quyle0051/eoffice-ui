@@ -188,3 +188,12 @@ iframe {
 .badge.status-cancelled { background: #fee2e2; color: #991b1b; }
 .badge.status-paused { background: #ffedd5; color: #9a3412; }
 details > p { margin: 14px 16px; }
+
+.attachment-row { display: flex; align-items: center; gap: 12px; padding: 10px 16px;
+    flex-wrap: wrap; border-bottom: 1px solid #dbe5ef; }
+.attachment-row strong { min-width: 135px; font-size: 14px; }
+.attachment-row button, .attachment-row a { color: #175698; overflow-wrap: anywhere; }
+.attachment-row button { text-align: left; background: transparent; border: 1px solid transparent;
+    font: inherit; padding: 5px 8px; text-decoration: underline; }
+.attachment-row button[aria-pressed=true] { background: #ebf3ff; border-color: #b6d3ff; }
+.download { margin-left: auto; font-size: 14px; }

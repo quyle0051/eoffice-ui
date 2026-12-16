@@ -1,12 +1,13 @@
+import { PaperDirective } from './paper-directive';
 import { ReplyPicker } from '../../shared/reply-picker/reply-picker';
 import { directiveNotesFromTrace } from '../../shared/directive-notes';
-import { Component, computed, effect, inject, signal } from '@angular/core';
+import { Component, computed, effect, inject, signal, viewChild } from '@angular/core';
 import { DatePipe } from '@angular/common';
 import { HttpClient, HttpErrorResponse } from '@angular/common/http';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { DomSanitizer, SafeResourceUrl } from '@angular/platform-browser';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { Observable, EMPTY, catchError, switchMap } from 'rxjs';
+import { Observable, of, EMPTY, catchError, switchMap } from 'rxjs';
 import { AuthService } from '../../services/auth.service';
 import { IncomingDocumentResponse } from '../../services/incoming-document.service';
 import { InternalDocumentResponse } from '../../services/internal-document.service';
@@ -25,6 +26,7 @@ interface Detail { document: Partial<DocumentFields> & {id: number; subject: str
 
 const names: Record<Kind, string> = { incoming: 'Văn bản đến', outgoing: 'Văn bản đi', internal: 'Văn bản nội bộ' };
 const labels: Record<string, string> = {
+    PAPER_DIRECTIVE: 'Ghi nhận bút phê giấy',
     NEW: 'Mới vào sổ', WAITING_OFFICE_CHIEF: 'Chờ Chánh văn phòng', WAITING_DIRECTOR: 'Chờ Giám đốc duyệt',
     APPROVED_WAITING_DISPATCH: 'Đã duyệt, chờ phân phối', DISPATCHED: 'Đã chuyển xử lý', COMPLETED: 'Đã hoàn thành',
     REGISTERED: 'Đã đăng ký', ISSUED: 'Đã ban hành', ARCHIVED: 'Đã lưu trữ', APPROVED: 'Bút phê',
@@ -36,7 +38,7 @@ const labels: Record<string, string> = {
 };
 
 @Component({
-    selector: 'app-document-detail', imports: [ReplyPicker, RouterLink, DatePipe],
+    selector: 'app-document-detail', imports: [PaperDirective, ReplyPicker, RouterLink, DatePipe],
     templateUrl: './document-detail.html', styleUrl: './document-detail.css',
 })
 export class DocumentDetail {
@@ -67,9 +69,29 @@ export class DocumentDetail {
     });
     readonly preview = signal<SafeResourceUrl | null>(null);
     readonly previewMessage = signal('');
-    private readonly pdfAttachment = computed(() =>
-        this.result()?.document.attachmentName?.trim().toLowerCase().endsWith('.pdf') ? this.attachment() : null
-    );
+    readonly paper = viewChild(PaperDirective);
+    readonly selectedUrl = signal('');
+    readonly files = computed(() => {
+        const doc = this.result()?.document;
+        const original = this.attachment();
+        const files = original && doc?.attachmentName
+            ? [{url: original, name: doc.attachmentName, paper: false}] : [];
+        const editor = this.paper();
+        if (this.kind === 'incoming' && editor && editor.documentId() === doc?.id && editor.entries.hasValue()) {
+            for (const item of editor.entries.value()) {
+                files.push({url: editor.fileUrl(item.id), name: item.fileName, paper: true});
+            }
+        }
+        return files.map(file => ({
+            ...file, pdf: /\.pdf$/i.test(file.name), image: this.kind === 'incoming' && /\.(png|jpe?g)$/i.test(file.name),
+        }));
+    });
+    readonly activeFile = computed(() => this.files().find(file => file.url === this.selectedUrl())
+        ?? this.files().find(file => file.pdf || file.image));
+    private readonly previewAttachment = computed(() => {
+        const file = this.activeFile();
+        return file?.pdf || file?.image ? file : null;
+    });
     readonly readers = computed(() => {
         const data = this.result();
         if (!data) return [];
@@ -89,14 +111,16 @@ export class DocumentDetail {
 
     constructor() {
         effect(onCleanup => {
-            const url = this.pdfAttachment();
+            const file = this.previewAttachment();
+            const url = file?.url;
             this.preview.set(null);
-            this.previewMessage.set(url ? 'Đang tải bản xem PDF…' : '');
-            if (!url) return;
+            this.previewMessage.set(url ? 'Đang tải bản xem trước…' : '');
+            if (!file || !url) return;
 
             let objectUrl: string | undefined;
             const request = this.http.get(url, { responseType: 'blob', withCredentials: true }).pipe(
                 switchMap(async blob => {
+                    if (file.image) return imagePreviewPdf(blob);
                     if (await blob.slice(0, 5).text() !== '%PDF-') throw new Error('Invalid PDF');
                     return blob;
                 })
@@ -106,7 +130,7 @@ export class DocumentDetail {
                     this.preview.set(this.sanitizer.bypassSecurityTrustResourceUrl(objectUrl));
                     this.previewMessage.set('');
                 },
-                error: () => this.previewMessage.set('Không tải được bản xem PDF. Bấm vào tên tệp để mở riêng.'),
+                error: () => this.previewMessage.set('Không tải được bản xem trước. Hãy tải tệp về để xem.'),
             });
             onCleanup(() => {
                 request.unsubscribe();
@@ -139,6 +163,10 @@ export class DocumentDetail {
         return 'status-new';
     }
 
+    refreshHistory(id: number) {
+        this.update(id, of(null));
+    }
+
     private endpoint(id: number) { return '/api/' + this.kind + '-documents/' + id; }
     label(code?: string | null) { return code ? labels[code] ?? code : '—'; }
     priority(value?: number | null) { return ['Thường', 'Khẩn', 'Thượng khẩn', 'Hỏa tốc'][value ?? 0] ?? '—'; }
@@ -167,4 +195,60 @@ export class DocumentDetail {
             error: () => { this.busy.set(false); this.error.set('Không thể cập nhật hiển thị. Hãy tải lại để kiểm tra trạng thái văn bản.'); },
         });
     }
+}
+
+
+// Build a one-page preview locally. The original attachment stays unchanged.
+async function imagePreviewPdf(source: Blob): Promise<Blob> {
+    const bitmap = await createImageBitmap(source);
+    const canvas = document.createElement('canvas');
+    try {
+        const scale = Math.min(1, 4096 / Math.max(bitmap.width, bitmap.height));
+        canvas.width = Math.max(1, Math.round(bitmap.width * scale));
+        canvas.height = Math.max(1, Math.round(bitmap.height * scale));
+        const ctx = canvas.getContext('2d');
+        if (!ctx) throw new Error('Canvas unavailable');
+        ctx.fillStyle = 'white';
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+        ctx.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+    } finally {
+        bitmap.close();
+    }
+    const jpeg = await new Promise<Blob>((resolve, reject) =>
+        canvas.toBlob(data => data?.type === 'image/jpeg' ? resolve(data) : reject(new Error('JPEG unavailable')),
+            'image/jpeg', 0.96));
+    const {width, height} = canvas;
+    canvas.width = canvas.height = 0;
+    const scale = 842 / Math.max(width, height);
+    const w = (width * scale).toFixed(3);
+    const h = (height * scale).toFixed(3);
+    const draw = 'q\n' + w + ' 0 0 ' + h + ' 0 0 cm\n/Scan Do\nQ\n';
+
+    // PDF cross-reference offsets count bytes. All text below is ASCII.
+    const parts: Blob[] = [];
+    const offsets: number[] = [];
+    let size = 0;
+    function write(...values: BlobPart[]) {
+        const chunk = new Blob(values);
+        size += chunk.size;
+        parts.push(chunk);
+    }
+    function object(...values: BlobPart[]) {
+        offsets.push(size);
+        write(offsets.length + ' 0 obj\n', ...values, '\nendobj\n');
+    }
+    write('%PDF-1.4\n');
+    object('<< /Type /Catalog /Pages 2 0 R >>');
+    object('<< /Type /Pages /Count 1 /Kids [3 0 R] >>');
+    object('<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ' + w + ' ' + h +
+        '] /Resources << /XObject << /Scan 5 0 R >> >> /Contents 4 0 R >>');
+    object('<< /Length ' + draw.length + ' >>\nstream\n', draw, 'endstream');
+    object('<< /Type /XObject /Subtype /Image /Width ' + width + ' /Height ' + height +
+        ' /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ' + jpeg.size +
+        ' >>\nstream\n', jpeg, '\nendstream');
+    const xref = size;
+    write('xref\n0 6\n0000000000 65535 f \n');
+    for (const offset of offsets) write(String(offset).padStart(10, '0') + ' 00000 n \n');
+    write('trailer\n<< /Size 6 /Root 1 0 R >>\nstartxref\n' + xref + '\n%%EOF\n');
+    return new Blob(parts, {type: 'application/pdf'});
 }

@@ -80,7 +80,12 @@
         } @empty { <tr><td colspan="6">Chưa có thành viên được phân công.</td></tr> }
         </tbody></table></div>
       </details>
-      <details><summary>Ý kiến chỉ đạo và bút phê</summary><p class="note">{{ directiveNotes() || 'Chưa có ý kiến chỉ đạo.' }}</p></details>
+      <details><summary>Ý kiến chỉ đạo và bút phê</summary>
+        @if (directiveNotes()) { <p class="note">{{ directiveNotes() }}</p> }
+        @for (id of [d.id]; track id) {
+          <app-paper-directive [documentId]="id" (saved)="refreshHistory(id)" />
+        }
+      </details>
       <details><summary>Công việc phối hợp xử lý</summary><div class="scroll"><table>
         <thead><tr><th>Công việc</th><th>Nhóm</th><th>Người chủ trì</th><th>Trạng thái xử lý</th><th>Bắt đầu</th><th>Hạn hoàn thành</th></tr></thead><tbody>
         @for (t of data.tasks; track t.id) {
@@ -95,11 +100,35 @@
       } @empty { <tr><td colspan="6">Chưa có bản ghi lịch sử.</td></tr> }
       </tbody></table></div></details>
     <details><summary>Tệp đính kèm</summary>
-      @if (attachment(); as url) {
-        <a class="file" [href]="url" target="_blank" rel="noopener">{{ d.attachmentName }}</a>
-        @if (preview(); as pdf) { <iframe [src]="pdf" title="Bản xem trước tài liệu PDF"></iframe> }
-        @else if (previewMessage()) { <p role="status">{{ previewMessage() }}</p> }
-      } @else { <p>Chưa có tệp đính kèm.</p> }
+      @if (kind !== 'incoming' && attachment()) {
+        <a class="file" [href]="attachment()" target="_blank" rel="noopener">{{ d.attachmentName }}</a>
+      }
+      @for (file of kind === 'incoming' ? files() : []; track file.url) {
+        <div class="attachment-row">
+          @if (kind === 'incoming') {
+            <strong>{{ file.paper ? 'Bản có bút phê' : 'Văn bản gốc' }}</strong>
+          }
+          @if (file.pdf || file.image) {
+            <button type="button" [attr.aria-pressed]="file.url === activeFile()?.url"
+                    (click)="selectedUrl.set(file.url)">{{ file.name }}</button>
+          } @else {
+            <a [href]="file.url" target="_blank" rel="noopener">{{ file.name }}</a>
+          }
+          <a class="download" [href]="file.url" [download]="file.name">Tải xuống</a>
+        </div>
+      }
+      @if (paper()?.entries?.error()) {
+        <p class="error">Không tải được các bản có bút phê. <button (click)="paper()?.entries?.reload()">Thử lại</button></p>
+      } @else if (paper()?.entries?.isLoading()) {
+        <p role="status">Đang tải danh sách bản có bút phê…</p>
+      } @else if (!files().length) {
+        <p class="note">Chưa có tệp đính kèm.</p>
+      }
+      @if (activeFile(); as file) {
+        @if (preview(); as pdf) {
+          <iframe [src]="pdf" [title]="file.name"></iframe>
+        } @else if (previewMessage()) { <p role="status">{{ previewMessage() }}</p> }
+      }
     </details>
   } @else if (!error()) { <p role="status">Đang tải chi tiết văn bản…</p> }
 </main>

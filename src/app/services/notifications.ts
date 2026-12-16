@@ -24,6 +24,7 @@ const messages: Record<string, string> = {
     'approve-director': 'Đã lưu bút phê của Giám đốc.',
     dispatch: 'Đã phân phối văn bản.',
     'dispatch-task': 'Đã phân phối văn bản và giao việc.',
+    'paper-directives': 'Đã lưu bản bút phê giấy.',
     attachment: 'Đã tải tệp lên.',
     issue: 'Đã phát hành văn bản.',
     archive: 'Đã lưu trữ văn bản.',

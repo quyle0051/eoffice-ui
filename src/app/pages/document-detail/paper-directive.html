@@ -1,0 +1,85 @@
+<section>
+  @if (auth.hasAnyRole(['CLERK', 'ADMIN'])) {
+    <button type="button" class="primary" (click)="editor.showModal()">Thêm bản bút phê giấy</button>
+  }
+  @if (entries.error()) {
+    <p>Không tải được danh sách bút phê giấy. <button (click)="entries.reload()">Thử lại</button></p>
+  } @else {
+    @for (item of entries.value(); track item.id) {
+      <article>
+        <small>{{ item.recordedBy }} ghi nhận lúc {{ item.recordedAt | date:'dd/MM/yyyy HH:mm' }}</small>
+        <p>{{ item.note }}</p>
+      </article>
+    }
+  }
+</section>
+<dialog #editor aria-labelledby="scanTitle" (close)="clear()" (cancel)="busy() && $event.preventDefault()">
+  <header><strong id="scanTitle">Ghi nhận bút phê giấy</strong>
+    <button type="button" aria-label="Đóng" [disabled]="!!busy()" (click)="editor.close()">×</button>
+  </header>
+  <div class="workspace">
+    <div class="source">
+      <label>Chọn bản scan hoặc ảnh chụp
+        <input type="file" accept=".pdf,.png,.jpg,.jpeg" [disabled]="!!busy()" (change)="choose(picker)" #picker>
+      </label>
+      <small>{{ file?.name || 'PDF, JPG hoặc PNG, tối đa 15 MB' }}</small>
+      @if (count() > 1) {
+        <nav>
+          <button [disabled]="!!busy() || page() === 1" (click)="changePage(page()-1)">Trước</button>
+          <label class="page-label">Trang
+            <input #pageInput type="number" min="1" [max]="count()" step="1" inputmode="numeric"
+                   [value]="page()" [disabled]="!!busy()" (focus)="pageInput.select()"
+                   (keydown.enter)="$event.preventDefault(); jump(pageInput)" aria-label="Số trang cần quét">
+            / {{ count() }}
+          </label>
+          <button type="button" [disabled]="!!busy()" (click)="jump(pageInput)">Đi tới</button>
+          <button [disabled]="!!busy() || page() === count()" (click)="changePage(page()+1)">Sau</button>
+        </nav>
+      }
+      <div class="scroll" [hidden]="!ready()">
+        <div class="sheet">
+          <canvas #pageCanvas (pointerdown)="start($event)" (pointermove)="move($event)"
+                  (pointerup)="stop($event)" (pointercancel)="resetSelection()" aria-label="Bản quét để chọn vùng bút phê"></canvas>
+          @if (crop(); as box) {
+            <div class="region" [style.left.%]="box.left" [style.top.%]="box.top"
+                 [style.width.%]="box.width" [style.height.%]="box.height"></div>
+          }
+        </div>
+      </div>
+    </div>
+    <div>
+      <p><strong>1. Khoanh vùng trên bản scan</strong></p>
+      <p>Giữ chuột trái và kéo quanh một dòng chữ. Có thể chọn lại bất cứ lúc nào trước khi đọc.</p>
+      <nav>
+        <button type="button" class="primary" [disabled]="!ready() || !!busy() || selecting() || (!crop() && !pageMode())"
+                (click)="recognize()">{{ pageMode() ? 'Đọc cả trang' : '2. Đọc vùng đã chọn' }}</button>
+        @if (crop() || pageMode()) {
+          <button [disabled]="!!busy()" (click)="resetSelection()">Bỏ chọn</button>
+        } @else {
+          <button [disabled]="!ready() || !!busy() || selecting()" (click)="pageMode.set(true)">Chọn cả trang</button>
+        }
+      </nav>
+      <p role="status">{{ busy() || message() }}</p>
+      @if (draft()) {
+        <div class="draft">
+          <strong>Kết quả nhận dạng</strong>
+          <p>{{ draft() }}</p>
+          <button type="button" class="primary" (click)="useDraft()">{{ note.trim() ? 'Thêm vào cuối' : 'Dùng kết quả' }}</button>
+          <button type="button" (click)="draft.set(''); message.set('')">Bỏ kết quả</button>
+        </div>
+      }
+      <label>Nội dung bút phê
+        <textarea rows="6" [(ngModel)]="note" (ngModelChange)="confirmed = false" [disabled]="!!busy()"
+                  placeholder="Nhập tay hoặc chỉnh sửa kết quả nhận dạng"></textarea>
+      </label>
+      <label class="check"><input type="checkbox" [(ngModel)]="confirmed" [disabled]="!!busy() || !note.trim()">
+        Tôi đã đối chiếu nội dung với bản scan</label>
+      <small>Lưu bản scan chỉ bổ sung hồ sơ. Trạng thái trình duyệt được xử lý riêng.</small>
+    </div>
+  </div>
+  <footer>
+    <button [disabled]="!!busy()" (click)="editor.close()">Hủy</button>
+    <button class="primary" [disabled]="!ready() || !confirmed || !!busy() || !note.trim() || note.length > 5000"
+            (click)="save(editor)">Lưu bút phê</button>
+  </footer>
+</dialog>
