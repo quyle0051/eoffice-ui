@@ -2,7 +2,7 @@
     "rewrites": [
         {
             "source": "/api/:path*",
-            "destination": "https://eoffice-production.up.railway.app/api/:path*"
+            "destination": "https://eoffice-production-c1a0a300.up.railway.app/api/:path*"
         },
         {
             "source": "/(.*)",
