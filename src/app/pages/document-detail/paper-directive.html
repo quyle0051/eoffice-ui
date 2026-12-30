@@ -22,7 +22,7 @@
       <label>Chọn bản scan hoặc ảnh chụp
         <input type="file" accept=".pdf,.png,.jpg,.jpeg" [disabled]="!!busy()" (change)="choose(picker)" #picker>
       </label>
-      <small>{{ file?.name || 'PDF, JPG hoặc PNG, tối đa 15 MB' }}</small>
+      <small>{{ file?.name || 'PDF, JPG hoặc PNG, tối đa 50 MB' }}</small>
       @if (count() > 1) {
         <nav>
           <button [disabled]="!!busy() || page() === 1" (click)="changePage(page()-1)">Trước</button>

@@ -1,3 +1,4 @@
+import { MAX_UPLOAD_BYTES } from '../../shared/upload-limit';
 import { DatePipe } from '@angular/common';
 import { HttpClient, httpResource } from '@angular/common/http';
 import { Component, ElementRef, OnDestroy, computed, inject, input, output, signal, viewChild } from '@angular/core';
@@ -81,8 +82,8 @@ export class PaperDirective implements OnDestroy {
         input.value = '';
         if (this.note.trim() && !confirm('Đổi tệp sẽ xóa nội dung đang soạn. Tiếp tục?')) return;
         this.clear();
-        if (!file.size || file.size > 15 * 1024 * 1024 || !/\.(pdf|png|jpe?g)$/i.test(file.name)) {
-            this.message.set('Chọn PDF, PNG hoặc JPG có dung lượng tối đa 15 MB.');
+        if (!file.size || file.size > MAX_UPLOAD_BYTES || !/\.(pdf|png|jpe?g)$/i.test(file.name)) {
+            this.message.set('Chọn PDF, PNG hoặc JPG có dung lượng tối đa 50 MB.');
             return;
         }
         this.busy.set('Đang mở tệp…');

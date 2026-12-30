@@ -1,3 +1,4 @@
+import { pickUploadFile } from '../../shared/upload-limit';
 import { Component, OnInit, computed, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
@@ -147,7 +148,7 @@ export class InternalDocumentForm implements OnInit {
 
     onFileSelected(event: Event) {
         const input = event.target as HTMLInputElement;
-        this.selectedFile = input.files && input.files.length > 0 ? input.files[0] : null;
+        this.selectedFile = pickUploadFile(input);
     }
 
     /** @param issueImmediately true = đăng ký và ban hành ngay */

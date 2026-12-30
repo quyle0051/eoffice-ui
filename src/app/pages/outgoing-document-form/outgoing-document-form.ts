@@ -1,3 +1,4 @@
+import { pickUploadFile } from '../../shared/upload-limit';
 import { ReplyPicker, ReplyReference } from '../../shared/reply-picker/reply-picker';
 import { Component, OnInit, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
@@ -202,9 +203,7 @@ export class OutgoingDocumentForm implements OnInit {
 
     onFileSelected(event: Event) {
         const input = event.target as HTMLInputElement;
-        if (input.files && input.files.length > 0) {
-            this.selectedFile = input.files[0];
-        }
+        this.selectedFile = pickUploadFile(input);
     }
 
     save(issueImmediately: boolean) {
