@@ -33,6 +33,7 @@ export class IncomingDocumentForm implements OnInit, OnDestroy {
 
     editingId = signal<number | null>(null);
     arrivalNumber = signal<number | null>(null);
+    missingWarning = signal('');
     numberLoading = signal(false);
     numberError = signal('');
     private numberRequest?: Subscription;
@@ -102,12 +103,20 @@ export class IncomingDocumentForm implements OnInit, OnDestroy {
         this.numberRequest?.unsubscribe();
         this.numberLoading.set(false);
         this.numberError.set('');
+        this.missingWarning.set('');
         if (this.isEditMode()) return;
         this.arrivalNumber.set(null);
         if (!this.documentBookId || !/^\d{4}-\d{2}-\d{2}$/.test(this.arrivalDate)) return;
         this.numberLoading.set(true);
         this.numberRequest = this.docService.previewArrivalNumber(this.documentBookId, this.arrivalDate).subscribe({
-            next: result => { this.arrivalNumber.set(result.arrivalNumber); this.numberLoading.set(false); },
+            next: result => {
+                this.arrivalNumber.set(result.arrivalNumber);
+                if (result.missingCount > 0) {
+                    const rest = result.missingCount - result.missingNumbers.length;
+                    this.missingWarning.set(`Sổ đang thiếu số: ${result.missingNumbers.join(', ')}${rest > 0 ? ` và ${rest} số khác` : ''}. Số thiếu không được cấp lại.`);
+                }
+                this.numberLoading.set(false);
+            },
             error: err => { this.numberError.set(err.error?.message ?? 'Không tải được số đến dự kiến.'); this.numberLoading.set(false); },
         });
     }

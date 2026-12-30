@@ -38,6 +38,9 @@
           [ngModel]="arrivalNumber()" (ngModelChange)="arrivalNumber.set($event); numberError.set('')"
           [placeholder]="numberLoading() ? 'Đang tải…' : 'Nhập số đến'"
         />
+        @if (missingWarning()) {
+          <small role="status" style="color: #92400e">{{ missingWarning() }}</small>
+        }
       </div>
 
       <div class="form-group">

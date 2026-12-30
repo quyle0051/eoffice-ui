@@ -174,14 +174,20 @@ export interface IncomingDispatchRequest {
     }[];
 }
 
+export interface ArrivalNumberPreview {
+    arrivalNumber: number;
+    missingNumbers: number[];
+    missingCount: number;
+}
+
 @Injectable({ providedIn: 'root' })
 export class IncomingDocumentService {
     private readonly api = '/api/incoming-documents';
 
     constructor(private http: HttpClient) { }
 
-    previewArrivalNumber(documentBookId: number, arrivalDate: string): Observable<{ arrivalNumber: number }> {
-        return this.http.get<{ arrivalNumber: number }>(`${this.api}/next-arrival-number`, {
+    previewArrivalNumber(documentBookId: number, arrivalDate: string): Observable<ArrivalNumberPreview> {
+        return this.http.get<ArrivalNumberPreview>(`${this.api}/next-arrival-number`, {
             params: { documentBookId, arrivalDate }, withCredentials: true,
         });
     }
