@@ -84,8 +84,8 @@ export class Roles implements OnInit {
     }
 
     dirty(u: UserResponse): boolean {
-        const a = [...this.current(u)].sort().join(',');
-        const b = [...u.roles].sort().join(',');
+        const a = [...this.current(u)].sort((x, y) => x.localeCompare(y)).join(',');
+        const b = [...u.roles].sort((x, y) => x.localeCompare(y)).join(',');
         return a !== b;
     }
 

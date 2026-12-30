@@ -1,3 +1,4 @@
+import { pdfPreviewUrl } from '../../shared/pdf-preview-url';
 import { PaperDirective } from './paper-directive';
 import { ReplyPicker } from '../../shared/reply-picker/reply-picker';
 import { directiveNotesFromTrace } from '../../shared/directive-notes';
@@ -126,8 +127,9 @@ export class DocumentDetail {
                 })
             ).subscribe({
                 next: blob => {
-                    objectUrl = URL.createObjectURL(blob.slice(0, blob.size, 'application/pdf'));
-                    this.preview.set(this.sanitizer.bypassSecurityTrustResourceUrl(objectUrl));
+                    const preview = pdfPreviewUrl(this.sanitizer, blob);
+                    objectUrl = preview.objectUrl;
+                    this.preview.set(preview.safeUrl);
                     this.previewMessage.set('');
                 },
                 error: () => this.previewMessage.set('Không tải được bản xem trước. Hãy tải tệp về để xem.'),

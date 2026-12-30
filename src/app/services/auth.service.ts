@@ -1,6 +1,6 @@
 import { Injectable, signal } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
-import { Observable, finalize, tap } from 'rxjs';
+import { Observable, catchError, finalize, of, switchMap, tap } from 'rxjs';
 
 export interface UserInfo {
     email: string;
@@ -16,11 +16,16 @@ export class AuthService {
     constructor(private http: HttpClient) { }
 
     login(email: string, password: string): Observable<UserInfo> {
-        return this.http.post<UserInfo>(
+        const post$ = this.http.post<UserInfo>(
             `${this.api}/login`,
             { email, password },
             { withCredentials: true }
-        ).pipe(tap((u) => this.user.set(u)));
+        );
+        // Lấy cookie CSRF trước; nếu bước này lỗi thì vẫn để yêu cầu đăng nhập trả lời.
+        return this.http.get(`${this.api}/csrf`, { withCredentials: true }).pipe(
+            catchError(() => of(null)),
+            switchMap(() => post$),
+            tap((u) => this.user.set(u)));
     }
 
     logout(): Observable<unknown> {

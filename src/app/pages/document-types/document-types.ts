@@ -41,7 +41,7 @@ export class DocumentTypes implements OnInit {
     });
 
     /** Các nhóm văn bản đang có, dùng để gợi ý khi nhập (tránh gõ sai chính tả giữa các lần). */
-    categories = computed(() => [...new Set(this.types().map((t) => t.category).filter((c) => !!c))].sort());
+    categories = computed(() => [...new Set(this.types().map((t) => t.category).filter((c) => !!c))].sort((a, b) => (a ?? '').localeCompare(b ?? '')));
 
     constructor(private typeService: DocumentTypeService) { }
 

@@ -1,3 +1,4 @@
+import { pdfPreviewUrl } from '../../shared/pdf-preview-url';
 import { HttpClient } from '@angular/common/http';
 import { Component, effect, inject, input, signal } from '@angular/core';
 import { DomSanitizer, SafeResourceUrl } from '@angular/platform-browser';
@@ -75,8 +76,9 @@ export class WorkflowPreview {
                 })
             ).subscribe({
                 next: blob => {
-                    objectUrl = URL.createObjectURL(blob);
-                    this.pdf.set(this.sanitizer.bypassSecurityTrustResourceUrl(objectUrl));
+                    const preview = pdfPreviewUrl(this.sanitizer, blob);
+                    objectUrl = preview.objectUrl;
+                    this.pdf.set(preview.safeUrl);
                 },
                 error: () => this.message.set('Không tải được bản xem PDF. Hãy thử mở tệp riêng.'),
             });
