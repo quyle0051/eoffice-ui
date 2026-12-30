@@ -1,6 +1,6 @@
-import { Component, OnInit, signal, computed } from '@angular/core';
+import { Component, computed } from '@angular/core';
 import { RouterLink } from '@angular/router';
-import { AuthService, UserInfo } from '../../services/auth.service';
+import { AuthService } from '../../services/auth.service';
 
 interface Tile {
   title: string;

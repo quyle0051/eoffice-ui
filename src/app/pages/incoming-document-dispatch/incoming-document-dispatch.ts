@@ -7,8 +7,6 @@ import {
     IncomingDispatchRequest,
     IncomingDocumentResponse,
     IncomingDocumentService,
-    TaskGroupOption,
-    UserOption,
 } from '../../services/incoming-document.service';
 import { catchError, forkJoin, fromEvent, map, of, startWith, switchMap } from 'rxjs';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';

@@ -3,7 +3,8 @@
   "version": 1,
   "cli": {
     "packageManager": "npm",
-    "analytics": "7cb7db5e-5a94-4a78-a360-39804ad79510"
+    "analytics": "7cb7db5e-5a94-4a78-a360-39804ad79510",
+    "schematicCollections": ["angular-eslint"]
   },
   "newProjectRoot": "projects",
   "projects": {
@@ -24,14 +25,28 @@
                 "glob": "**/*",
                 "input": "public"
               },
-              { "glob": "worker.min.js", "input": "node_modules/tesseract.js/dist", "output": "ocr" },
-              { "glob": "*.wasm.js", "input": "node_modules/tesseract.js-core", "output": "ocr" },
-              { "glob": "vie.traineddata.gz", "input": "node_modules/@tesseract.js-data/vie/4.0.0", "output": "ocr" },
-              { "glob": "pdf.worker.min.mjs", "input": "node_modules/pdfjs-dist/build", "output": "ocr" }
+              {
+                "glob": "worker.min.js",
+                "input": "node_modules/tesseract.js/dist",
+                "output": "ocr"
+              },
+              {
+                "glob": "*.wasm.js",
+                "input": "node_modules/tesseract.js-core",
+                "output": "ocr"
+              },
+              {
+                "glob": "vie.traineddata.gz",
+                "input": "node_modules/@tesseract.js-data/vie/4.0.0",
+                "output": "ocr"
+              },
+              {
+                "glob": "pdf.worker.min.mjs",
+                "input": "node_modules/pdfjs-dist/build",
+                "output": "ocr"
+              }
             ],
-            "styles": [
-              "src/styles.css"
-            ]
+            "styles": ["src/styles.css"]
           },
           "configurations": {
             "production": {
@@ -74,6 +89,12 @@
         },
         "test": {
           "builder": "@angular/build:unit-test"
+        },
+        "lint": {
+          "builder": "@angular-eslint/builder:lint",
+          "options": {
+            "lintFilePatterns": ["src/**/*.ts", "src/**/*.html"]
+          }
         }
       }
     }
